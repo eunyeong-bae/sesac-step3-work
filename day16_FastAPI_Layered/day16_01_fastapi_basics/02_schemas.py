@@ -1,6 +1,6 @@
 """2단계: 요청 스키마, 응답 스키마와 422 입니다. 받은 주문을 DB 에 저장합니다.
 
-실행: uv run uvicorn 02_schemas:app
+실행: uv run uvicorn 02_schemas:app --reload
 자동 문서: 서버를 켠 뒤 브라우저로 http://127.0.0.1:8000/docs 를 엽니다
 """
 
@@ -65,14 +65,17 @@ def create_order(order: OrderRequest) -> OrderResponse:  # 요청 본문을 검�
     ).fetchone()  # RETURNING * 는 방금 저장한 행을 돌려줍니다. order_number 는 DB 가 정합니다
     connection.commit()  # 여기까지 해야 DB 파일에 저장됩니다
     connection.close()
-    return OrderResponse.model_validate(saved)  # 저장한 행에서 응답 스키마에 있는 값만 담습니다(total_cost 는 빠짐)
 
+    return OrderResponse.model_validate(saved)  # 저장한 행에서 응답 스키마에 있는 값만 담습니다(total_cost 는 빠짐)
 
 # ---------- 직접 하기 ----------
 class ReviewRequest(BaseModel):
     """POST /reviews 의 요청 본문입니다."""
 
     # TODO 5: 책 번호 book_number, 1 이상 5 이하인 별점 rating, 한 글자 이상인 후기 comment 를 적습니다
+    book_number: int
+    rating: int = Field(ge = 1, le = 5)
+    comment: str
 
 
 class ReviewResponse(BaseModel):
@@ -84,8 +87,27 @@ class ReviewResponse(BaseModel):
 
 # 요청 예: POST /reviews, 본문 {"book_number": 12, "rating": 5, "comment": "설명이 쉽습니다"}
 # TODO 6: POST /reviews 요청을 받는 데코레이터를 적습니다
+@app.post("/reviews")
 def create_review(review: ReviewRequest) -> ReviewResponse:
     """후기를 저장하고 후기 번호와 별점을 돌려줍니다."""
     # TODO 6: 받은 후기를 reviews 테이블에 저장하고 ReviewResponse 로 답합니다. 책 번호가 있는지는 확인하지 않아도 됩니다
     # SQL: INSERT INTO reviews (book_number, rating, comment) VALUES (?, ?, ?) RETURNING *
-    pass
+    connection = open_connection()
+
+    # 잘못된 책에 대한 리뷰 달 경우ㅡ 404
+    book = connection.execute(
+        "SELECT * FROM books WHERE book_number = ?",
+        (review.book_number, )
+    ).fetchone()
+    if book is None:
+        raise HTTPException(status_code=404, detail=f"{review.book_number}번 책을 찾을 수 없습니다.")
+
+    reviews = connection.execute(
+        "INSERT INTO reviews (book_number, rating, comment) VALUES (?, ?, ?) RETURNING *",
+        (review.book_number, review.rating, review.comment, )
+    ).fetchone()
+
+    connection.commit()
+    connection.close()
+
+    return ReviewResponse.model_validate(reviews)

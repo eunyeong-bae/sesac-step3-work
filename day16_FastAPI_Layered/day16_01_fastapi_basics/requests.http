@@ -19,6 +19,21 @@ GET {{host}}/books?keyword=엑셀&max_price=20000
 ### 둘을 함께
 GET {{host}}/books/12/reviews?min_rating=4
 
+### 공지글 조회
+GET {{host}}/notices
+
+### 주문 정보 status 통한 조회
+GET {{host}}/orders?status=배송 완료
+
+### 주문 정보 하나 조회
+GET {{host}}/orders/501
+
+### 주문 정보 조회
+GET {{host}}/orders
+
+### 인사말 출력
+GET {{host}}/
+
 ### ========== 2단계: 02_schemas.py ==========
 ### 주문하기
 POST {{host}}/orders
@@ -36,6 +51,26 @@ Content-Type: application/json
 {
   "book_number": 12,
   "quantity": "한 권"
+}
+
+### review 수정
+POST {{host}}/reviews
+Content-Type: application/json
+
+{
+  "book_number": 12,
+  "rating": 5,
+  "comment": "테스트중"
+}
+
+### 책 댓글 달기 (제약조건 위반)
+POST {{host}}/reviews
+Content-Type: application/json
+
+{
+  "book_number": 12,
+  "rating": 5,
+  "comment": "^ ^"
 }
 
 ### ========== 3단계: 03_dependencies.py ==========
@@ -104,7 +139,7 @@ X-API-Key: {{my_key}}
 ### 고객 확인, 질문 횟수 확인, 질문 검사를 거치는 상담(TODO 8, 9)
 POST {{host}}/chat
 Content-Type: application/json
-X-API-Key: hong-key
+X-API-Key: wrong-key
 
 {
   "question": "엑셀을 배우고 싶어요"
@@ -137,6 +172,10 @@ X-API-Key: hong-key
 {
   "question": "엑셀을 배우고 싶어요"
 }
+
+### chats
+GET {{host}}/chats
+X-API-Key: hong-key
 
 ### 4. 999번 책 조회: 404
 GET {{host}}/books/999

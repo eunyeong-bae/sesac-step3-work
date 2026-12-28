@@ -149,5 +149,9 @@ GET {{host}}/posts?page=0
 ### TODO 2-1 39번 후기: 200, 본문 전체
 GET {{host}}/posts/39
 
+### TODO 2-1 39번 후기: 200, 본문 전체
+GET {{host}}/posts/39
+Authorization: Bearer {{token}}
+
 ### TODO 2-2 없는 후기: 404, "999번 글을 찾을 수 없습니다."
 GET {{host}}/posts/999
