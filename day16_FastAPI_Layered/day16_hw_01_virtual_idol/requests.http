@@ -2,5 +2,44 @@
 
 @host = http://127.0.0.1:8000
 
-### 3단계 아이돌 목록. 주소는 docs/api-spec.md 에 맞게 고칩니다
+### 3단계 01. 아이돌 목록 — 200, 번호순으로 6명의 번호와 이름
 GET {{host}}/idols
+
+### 02. 강태준 프로필 — 200, likes 배열과 image_url 확인
+GET {{host}}/idols/4
+
+### 03. 강태준 프로필 사진 — 200, PNG 이미지
+GET {{host}}/profiles/my_idol.png
+
+### 04. 전체 일정 — 200, 시작 시각순 14건
+GET {{host}}/schedules
+
+### 05. 강태준 일정 — 200, 편지 읽어 주는 밤과 단독 솔로 콘서트
+GET {{host}}/schedules?idol_number=4
+
+### 06. 2027년 1월 일정 — 200, 10건
+GET {{host}}/schedules?month=2027-01
+
+### 07. 루미의 2027년 1월 일정 — 200, 온라인 팬미팅과 편지 읽어 주는 밤
+GET {{host}}/schedules?idol_number=1&month=2027-01
+
+### 08. 일정이 없는 달 — 200, 빈 배열 []
+GET {{host}}/schedules?month=2030-01
+
+### 09. 등록되지 않은 아이돌 — 404
+GET {{host}}/idols/999
+
+### 10. 0번 아이돌 — 422
+GET {{host}}/idols/0
+
+### 11. 숫자가 아닌 아이돌 번호 — 422
+GET {{host}}/idols/abc
+
+### 12. YYYY-MM 형식이 아닌 달 — 422
+GET {{host}}/schedules?month=1월
+
+### 13. 존재하지 않는 달 — 422
+GET {{host}}/schedules?month=2027-13
+
+### 14. 음수인 아이돌 번호 — 422
+GET {{host}}/schedules?idol_number=-1
