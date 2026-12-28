@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>버추얼 아이돌 챗봇 API 명세 · 검토안</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#19213b;--muted:#56647a;--line:#dce2ef;--purple:#5344ba;--paper:#f5f7fc;--mono:"SFMono-Regular",Consolas,Menlo,monospace;--offset:84px}
+html{scroll-padding-top:var(--offset)}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+code,pre,.verb,.status b{font-family:var(--mono)}
+h1,h2,h3,p,pre{margin:0}
+h1,h2,h3,strong{line-height:1.35;letter-spacing:-.035em}
+a{color:var(--purple);text-underline-offset:4px}
+button,summary{cursor:pointer}
+:focus-visible{outline:3px solid #9475ed;outline-offset:3px}
+.wrap{width:min(1120px,92%);margin:auto}
+header{background:#171d41;color:#fff;overflow:hidden}
+.cover{padding:36px 0;position:relative;isolation:isolate}
+.cover>svg{position:absolute;right:-35px;top:50%;transform:translateY(-50%);height:240px;width:49%;z-index:-1;overflow:visible}
+h1{font-size:clamp(29px,3.5vw,43px);letter-spacing:-.055em}
+.kicker,.meta,.access,nav a,button,.section-title,.endpoint,.mini,.legend{display:flex;align-items:center;gap:9px}
+.kicker{color:#c5cdf9;font-size:14px;font-weight:550;gap:13px;margin-bottom:10px}
+.kicker span{background:#383c69;border:1px solid #57598c;color:#f0eaff;padding:1px 10px;border-radius:6px;font-size:13px}
+.meta{flex-wrap:wrap;margin-top:15px;color:#d9def6;font-size:14px;gap:8px 18px}
+.meta code{font-size:13px}
+.meta a{color:#e7deff;display:flex;align-items:center;gap:5px;text-decoration:none}
+.meta a:hover{text-decoration:underline}
+svg.icon{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav{position:sticky;top:0;background:white;border-bottom:1px solid var(--line);z-index:3}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.links{display:flex;gap:clamp(12px,2.5vw,38px)}
+nav a{padding:19px 2px 16px;text-decoration:none;color:var(--muted);font-weight:650;gap:7px;border-bottom:3px solid transparent}
+nav a small{font:600 12px var(--mono);color:#6e7890;background:#f1f3fa;padding:3px 6px;border-radius:5px}
+nav a[aria-current],nav a:hover{border-color:var(--purple);color:var(--purple)}
+nav a[aria-current] small{color:var(--purple);background:#eeebff}
+button{border:1px solid #d7deeb;padding:7px 12px;border-radius:8px;font:inherit;font-size:13px;font-weight:600;background:#fff;color:#465470;gap:5px}
+button:hover{background:#f6f5ff;color:var(--purple)}
+main{padding-bottom:45px}
+section{margin-top:40px}
+.section-title{gap:12px;margin-bottom:7px;flex-wrap:wrap}
+.section-title>.icon{color:var(--purple);width:26px;height:26px}
+h2{font-size:25px}
+.section-title code{font-size:13px;color:var(--muted)}
+.intro{color:var(--muted);margin-bottom:18px}
+article,.notes{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:clip;margin:15px 0}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+.endpoint{padding:20px 24px;gap:14px;position:relative}
+.endpoint:hover{background:#fafaff}
+.endpoint>code{font-size:16px;font-weight:650;letter-spacing:-.02em}
+.endpoint>code span{color:var(--purple)}
+.endpoint strong{font-size:16px;margin-right:auto}
+.verb{background:var(--method);color:white;border-radius:6px;min-width:72px;text-align:center;font-size:14px;font-weight:700;padding:4px 8px}
+.get{--method:#215fc7}.post{--method:#08795f}.delete{--method:#b93659}
+.access{font-size:13px;font-weight:600;gap:5px;color:var(--muted);flex:none}
+.access .icon{width:16px;height:16px}
+.role1{color:#5745ac}.role2{color:#8b4e04}
+.chev{color:#6b7693;transition:transform .15s}
+details[open]>summary .chev{transform:rotate(180deg)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid #e7eaf4}
+.panel{padding:20px 24px}
+.panel+.panel{border-left:1px solid #e7eaf4}
+.mini{font-size:15px;font-weight:700}
+.mini .icon{color:#7260d0}
+.panel>p{color:#44526c;font-size:14px;margin:7px 0 13px}
+p code,dd code,li code{font-size:.91em;color:#43389b;background:#f1f0fe;border-radius:4px;padding:2px 4px}
+pre{background:#f4f6fb;font-size:13px;color:#293650;padding:14px 16px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;border-radius:8px}
+.key{color:#3f50a7}.str{color:#086550}.num{color:#8b3b87}.dim{color:#5b6781}.req{color:var(--method);font-weight:700}
+.status{display:flex;flex-wrap:wrap;gap:9px 22px;padding:15px 24px 17px;border-top:1px solid #e7eaf4;font-size:13px;color:#3e4b64;align-items:baseline}
+.status strong{font-size:14px;color:var(--ink)}
+.status span{display:flex;align-items:baseline;gap:7px}
+.status b,.result{padding:1px 6px;border-radius:4px;background:#ffedf0;color:#a6294c;font-size:12px}
+.status span:first-of-type b,.result{background:#def5ed;color:#09604a}
+.result{font-family:var(--mono)}
+.notes{padding:4px 24px}
+.notes>div{padding:19px 0;display:grid;grid-template-columns:175px 1fr;gap:16px}
+.notes>div+div{border-top:1px solid var(--line)}
+h3{font-size:17px}
+.notes p{color:#45506b;font-size:14px}
+.notes p+p{margin-top:6px}
+.notes a{font-weight:600}
+footer{padding:19px 0 36px;display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer a{flex:none}
+@media(max-width:1020px){
+ .cover>svg{width:39%;right:-40px}
+ .links{gap:16px}
+ .endpoint{gap:10px;display:grid;grid-template-columns:auto 1fr auto auto;padding:16px 20px}
+ .endpoint strong{grid-row:2;grid-column:1/4}
+ .access{grid-column:3;grid-row:1}
+ .endpoint>.icon{grid-column:4;grid-row:1}
+ .panel,.status{padding:16px 20px}
+}
+@media(max-width:850px){
+ .links{gap:14px}
+ nav .links .icon{display:none}
+ .cover>svg{opacity:.6;width:35%}
+ .panel{padding:16px}
+ pre{font-size:12px;padding:12px}
+ .notes>div{grid-template-columns:1fr;gap:8px}
+}
+@media(max-width:700px){
+ :root{--offset:104px}
+ .wrap{width:92%}
+ .bar{gap:6px}
+ .links{display:grid;grid-template-columns:repeat(3,1fr);flex:1;gap:0 8px}
+ nav a{justify-content:center;padding:9px 0 6px;font-size:14px;gap:4px;border-width:2px}
+ nav a small{font-size:11px;padding:2px 4px}
+ button{padding:8px;gap:3px;font-size:12px}
+ button .icon{display:none}
+ .cover{padding:24px 0}
+ .cover>svg{width:170px;top:12%;right:-40px;opacity:.38}
+ h1{font-size:clamp(21px,6.4vw,32px)}
+ .kicker{font-size:13px}
+ .meta{font-size:12px;gap:8px 12px;margin-top:11px}
+ .meta code{font-size:11px}
+ .meta .icon{display:none}
+ body{font-size:14px}
+ section{margin-top:28px}
+ .section-title{gap:8px}
+ .section-title code{font-size:11px}
+ h2{font-size:21px}
+ .endpoint{grid-template-columns:auto 1fr auto;gap:10px 6px;padding:14px}
+ .endpoint strong{font-size:14px;grid-column:1/3}
+ .endpoint>code{font-size:13px}
+ .endpoint>.icon{grid-column:3;justify-self:end}
+ .access{grid-column:2/4;grid-row:2;font-size:12px;justify-self:end;white-space:nowrap}
+ .endpoint strong{margin-right:97px}
+ .endpoint>code{grid-column:2/3}
+ .verb{min-width:54px;font-size:12px;padding:3px 5px}
+ .pair{grid-template-columns:minmax(0,1fr)}
+ .panel+.panel{border-left:0;border-top:1px dashed var(--line)}
+ .panel{padding:14px}
+ .panel>p{font-size:13px}
+ .status{display:grid;gap:7px;padding:14px}
+ .notes{padding:0 16px}
+}
+@media(prefers-reduced-motion:reduce){.chev{transition:none}}
+@media print{
+ :root{--offset:0}
+ body,header{background:white;color:black;font-size:12px}
+ .meta,.meta a,.kicker{color:black}
+ .cover>svg,.chev,button,footer{display:none}
+ nav{position:static}
+ article,.notes>div{break-inside:avoid}
+ .verb{color:var(--method);border:1px solid}
+ .wrap{width:100%}
+ pre{font-size:11px}
+}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="wrap cover">
+<svg viewBox="0 0 500 240" aria-hidden="true">
+<defs>
+ <radialGradient id="glow"><stop stop-color="#786add" stop-opacity=".66"/><stop offset="1" stop-color="#5e48df" stop-opacity="0"/></radialGradient>
+ <linearGradient id="silver" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#dfdcff"/><stop offset="1" stop-color="#7b8afc"/></linearGradient>
+ <path id="star" d="M0-81C7-20 10-9 60 0 10 9 7 20 0 81-7 20-10 9-60 0-10-9-7-20 0-81Z"/>
+</defs>
+<ellipse cx="277" cy="120" rx="260" ry="170" fill="url(#glow)"/>
+<g fill="none" stroke="#babaff" stroke-width="1">
+<ellipse cx="270" cy="120" rx="210" ry="51" transform="rotate(-19 270 120)" opacity=".6"/>
+<ellipse cx="270" cy="120" rx="186" ry="67" transform="rotate(15 270 120)" opacity=".35"/>
+<ellipse cx="270" cy="120" rx="164" ry="93" transform="rotate(-9 270 120)" opacity=".45" stroke-dasharray="2 6"/>
+</g>
+<g fill="#fff"><circle cx="75" cy="182" r="3"/><circle cx="430" cy="125" r="3"/><circle cx="199" cy="46" r="2"/><circle cx="365" cy="190" r="2"/></g>
+<g transform="translate(270 120) rotate(12)"><use href="#star" fill="url(#silver)"/><path fill="#fbfaff" d="M0-81Q-1-5 0 0L-60 0C-10-9-7-20 0-81M60 0H0V81C7 20 10 9 60 0"/><path d="M0-66 4 0 0 64-4 0Z" fill="white"/></g>
+<use href="#star" transform="translate(158 147) rotate(12) scale(.35)" fill="#ffb9db"/>
+<use href="#star" transform="translate(382 83) rotate(12) scale(.46)" fill="#82d6ff"/>
+</svg>
+<div class="kicker"><span>검토안</span>라우터 6개 · 기능 11개</div>
+<h1>버추얼 아이돌 챗봇 API 명세</h1>
+<div class="meta"><code>http://127.0.0.1:8000</code><a href="#guide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></svg>설계 이유와 공통 규칙</a></div>
+</div>
+</header>
+<nav aria-label="라우터 목록"><div class="wrap bar">
+<div class="links"><a href="#idols"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2ZM19 2v5m-2.5-2.5h5"/></svg>아이돌<small>2</small></a>
+<a href="#schedules"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></svg>일정<small>1</small></a>
+<a href="#auth"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 6 0 0 1 16 0"/></svg>회원<small>3</small></a>
+<a href="#chat"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6q0-2 2-2h14q2 0 2 2v10q0 2-2 2H9l-6 4zM7 9h10M7 13h6"/></svg>대화<small>2</small></a>
+<a href="#memos"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8m-8 4h4"/></svg>메모<small>2</small></a>
+<a href="#manager"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3M8 12l3 3 5-6"/></svg>매니저<small>1</small></a></div>
+<button type="button" id="toggle" hidden><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l6 6 6-6M6 21l6-6 6 6"/></svg><span>모두 접기</span></button>
+</div></nav>
+<main class="wrap">
+<section id="idols" aria-labelledby="title-idols">
+<div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2ZM19 2v5m-2.5-2.5h5"/></svg><h2 id="title-idols">아이돌</h2><code>app/api/idols.py</code></div>
+<p class="intro">팬이 대화할 멤버를 고르는 목록과 한 명의 상세 프로필을 묶었어요.</p>
+<article class="get">
+<details open>
+<summary class="endpoint"><span class="verb">GET</span><code>/idols</code><strong>아이돌 목록 보기</strong><span class="access role0"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20"/></svg>누구나</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p>경로 값, 조회 조건, 본문이 모두 없어요.</p><pre><span class="req">GET</span> /idols</pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">200</span></div><p>아이돌 번호와 이름을 번호순으로 담은 배열이에요. 사진은 상세 조회에서 받아요.</p><pre>[
+  {<span class="key">"idol_number"</span>: <span class="num">1</span>, <span class="key">"name"</span>: <span class="str">"루미"</span>},
+  {<span class="key">"idol_number"</span>: <span class="num">2</span>, <span class="key">"name"</span>: <span class="str">"보리"</span>},
+  {<span class="key">"idol_number"</span>: <span class="num">3</span>, <span class="key">"name"</span>: <span class="str">"제로"</span>},
+  {<span class="key">"idol_number"</span>: <span class="num">4</span>, <span class="key">"name"</span>: <span class="str">"강태준"</span>},
+  {<span class="key">"idol_number"</span>: <span class="num">5</span>, <span class="key">"name"</span>: <span class="str">"한이든"</span>},
+  {<span class="key">"idol_number"</span>: <span class="num">6</span>, <span class="key">"name"</span>: <span class="str">"차도하"</span>}
+]</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>200</b>전체 목록을 반환함. 등록된 아이돌이 없으면 빈 배열</span></div>
+</details>
+</article>
+<article class="get">
+<details open>
+<summary class="endpoint"><span class="verb">GET</span><code>/idols/<span>{idol_number}</span></code><strong>프로필과 사진 주소 보기</strong><span class="access role0"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20"/></svg>누구나</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p><code>idol_number</code>는 필수 경로 값이며 1 이상의 정수예요. 요청 본문은 없어요.</p><pre><span class="req">GET</span> /idols/4</pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">200</span></div><p>프로필과 브라우저에서 열 수 있는 <code>image_url</code>을 반환해요. <code>likes</code>는 문자열 배열이에요.</p><pre>{
+  <span class="key">"idol_number"</span>: <span class="num">4</span>,
+  <span class="key">"name"</span>: <span class="str">"강태준"</span>,
+  <span class="key">"age"</span>: <span class="num">25</span>,
+  <span class="key">"personality"</span>: <span class="str">"무뚝뚝해 보여도 막내 이든을 살뜰히 챙긴다. 애교는 쑥스러워하지만 팬이 전에 들려준 이야기를 기억하고 먼저 안부를 묻는다"</span>,
+  <span class="key">"speaking_style"</span>: <span class="str">"짧고 차분한 반말을 쓴다. 팬이 놀라면 대수롭지 않다는 듯 대답한다"</span>,
+  <span class="key">"world"</span>: <span class="str">"한이든, 차도하와 함께 활동하는 3인조 글로벌 보이그룹의 맏형이자 리더 겸 서브 보컬"</span>,
+  <span class="key">"look"</span>: <span class="str">"186cm의 넓은 직각 어깨, 흰 피부, 푸른빛이 도는 흑발, 가지런한 눈썹, 긴 속눈썹과 깊은 눈, 오똑한 코와 단단한 턱선. 은색 이어커프, 흰 셔츠, 은색 테두리와 별 브로치가 있는 검은 재킷"</span>,
+  <span class="key">"likes"</span>: [
+    <span class="str">"팬 편지 읽기"</span>,
+    <span class="str">"화음 맞추기"</span>,
+    <span class="str">"멤버들 챙기기"</span>
+  ],
+  <span class="key">"catchphrase"</span>: <span class="str">"그걸 내가 왜 잊어."</span>,
+  <span class="key">"image_url"</span>: <span class="str">"http://127.0.0.1:8000/profiles/my_idol.png"</span>
+}</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>200</b>프로필 조회 성공</span>
+<span><b>404</b>해당 번호의 아이돌이 없음</span>
+<span><b>422</b>아이돌 번호가 양의 정수가 아님</span></div>
+</details>
+</article>
+</section>
+<section id="schedules" aria-labelledby="title-schedules">
+<div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></svg><h2 id="title-schedules">일정</h2><code>app/api/schedules.py</code></div>
+<p class="intro">일정은 누구나 조회해요. 아이돌과 달은 각각 생략할 수 있는 검색 조건이에요.</p>
+<article class="get">
+<details open>
+<summary class="endpoint"><span class="verb">GET</span><code>/schedules</code><strong>아이돌별 · 월별 일정 보기</strong><span class="access role0"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20"/></svg>누구나</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p>쿼리 <code>idol_number</code>는 양의 정수, <code>month</code>는 <code>YYYY-MM</code> 형식의 실제 연월이에요. 두 조건을 생략하면 전체 일정을 조회해요.</p><pre><span class="req">GET</span> /schedules?idol_number=1&amp;month=2027-01</pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">200</span></div><p>두 조건을 모두 만족하는 일정을 시작 시각순으로 돌려줘요. 예시는 루미의 2027년 1월 일정이에요.</p><pre>[
+  {
+    <span class="key">"schedule_number"</span>: <span class="num">4</span>,
+    <span class="key">"idol_number"</span>: <span class="num">1</span>,
+    <span class="key">"title"</span>: <span class="str">"온라인 팬미팅"</span>,
+    <span class="key">"kind"</span>: <span class="str">"팬미팅"</span>,
+    <span class="key">"starts_at"</span>: <span class="str">"2027-01-09T19:00"</span>
+  },
+  {
+    <span class="key">"schedule_number"</span>: <span class="num">7</span>,
+    <span class="key">"idol_number"</span>: <span class="num">1</span>,
+    <span class="key">"title"</span>: <span class="str">"편지 읽어 주는 밤"</span>,
+    <span class="key">"kind"</span>: <span class="str">"라이브 방송"</span>,
+    <span class="key">"starts_at"</span>: <span class="str">"2027-01-20T22:00"</span>
+  }
+]</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>200</b>일정 목록 반환. 일치하는 일정이 없으면 빈 배열</span>
+<span><b>422</b>잘못된 번호 또는 연월 형식 오류 (예: 1월, 2027-13)</span></div>
+</details>
+</article>
+</section>
+<section id="auth" aria-labelledby="title-auth">
+<div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 6 0 0 1 16 0"/></svg><h2 id="title-auth">회원</h2><code>app/api/auth.py</code></div>
+<p class="intro">가입과 로그인은 공개하고, 내 정보 조회에만 로그인 확인을 적용해요.</p>
+<article class="post">
+<details open>
+<summary class="endpoint"><span class="verb">POST</span><code>/auth/signup</code><strong>팬으로 가입하기</strong><span class="access role0"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20"/></svg>누구나</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p>본문에 아이디 <code>login_id</code>, 비밀번호 <code>password</code>, 닉네임 <code>nickname</code>을 모두 문자열로 보내요. 역할은 받지 않아요.</p><pre><span class="req">POST</span> /auth/signup
+<span class="dim">Content-Type: application/json</span>
+
+{
+  <span class="key">"login_id"</span>: <span class="str">"starlight"</span>,
+  <span class="key">"password"</span>: <span class="str">"demo-only-47"</span>,
+  <span class="key">"nickname"</span>: <span class="str">"별하"</span>
+}</pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">201</span></div><p>새 계정의 닉네임과 역할만 돌려줘요. 가입한 회원은 항상 <code>fan</code>이에요.</p><pre>{
+  <span class="key">"nickname"</span>: <span class="str">"별하"</span>,
+  <span class="key">"role"</span>: <span class="str">"fan"</span>
+}</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>201</b>팬 계정 생성 완료</span>
+<span><b>409</b>이미 사용 중인 아이디</span>
+<span><b>422</b>필수 값 누락, 빈 문자열, 공백뿐인 값 또는 형식 오류</span></div>
+</details>
+</article>
+<article class="post">
+<details open>
+<summary class="endpoint"><span class="verb">POST</span><code>/auth/login</code><strong>로그인하고 토큰 받기</strong><span class="access role0"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20"/></svg>누구나</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p>팬과 매니저 모두 아이디 <code>login_id</code>와 비밀번호 <code>password</code>를 문자열로 보내요.</p><pre><span class="req">POST</span> /auth/login
+<span class="dim">Content-Type: application/json</span>
+
+{
+  <span class="key">"login_id"</span>: <span class="str">"starlight"</span>,
+  <span class="key">"password"</span>: <span class="str">"demo-only-47"</span>
+}</pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">200</span></div><p><code>token</code>은 다음 요청의 인증 헤더에 넣는 문자열이에요. 아래는 실제로 사용할 수 없는 예시 값이에요.</p><pre>{
+  <span class="key">"token"</span>: <span class="str">"demo-fan-token"</span>
+}</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>200</b>로그인 성공 및 토큰 발급</span>
+<span><b>401</b>아이디 또는 비밀번호가 틀림</span>
+<span><b>422</b>필수 값 누락, 빈 값 또는 형식 오류</span></div>
+</details>
+</article>
+<article class="get">
+<details open>
+<summary class="endpoint"><span class="verb">GET</span><code>/auth/me</code><strong>내 닉네임과 역할 보기</strong><span class="access role1"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>로그인한 회원</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p>헤더의 토큰으로 회원을 식별해요. 아이디와 본문은 보내지 않아요.</p><pre><span class="req">GET</span> /auth/me
+<span class="dim">Authorization: Bearer demo-fan-token</span></pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">200</span></div><p><code>nickname</code>은 닉네임, <code>role</code>은 팬 <code>fan</code> 또는 매니저 <code>manager</code>예요.</p><pre>{
+  <span class="key">"nickname"</span>: <span class="str">"별하"</span>,
+  <span class="key">"role"</span>: <span class="str">"fan"</span>
+}</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>200</b>로그인한 회원 정보 반환</span>
+<span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span></div>
+</details>
+</article>
+</section>
+<section id="chat" aria-labelledby="title-chat">
+<div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6q0-2 2-2h14q2 0 2 2v10q0 2-2 2H9l-6 4zM7 9h10M7 13h6"/></svg><h2 id="title-chat">대화</h2><code>app/api/chat.py</code></div>
+<p class="intro">같은 아이돌과 나눈 대화에 새 메시지를 보내거나 이전 기록을 읽어요. 로그인한 회원별로 기록을 분리해요.</p>
+<article class="post">
+<details open>
+<summary class="endpoint"><span class="verb">POST</span><code>/idols/<span>{idol_number}</span>/messages</code><strong>메시지 보내고 답 받기</strong><span class="access role1"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>로그인한 회원</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p><code>idol_number</code>는 필수 경로 값이며 1 이상의 정수예요. 본문에 비어 있지 않은 문자열 <code>message</code>를 보내요.</p><pre><span class="req">POST</span> /idols/4/messages
+<span class="dim">Authorization: Bearer demo-fan-token</span>
+<span class="dim">Content-Type: application/json</span>
+
+{
+  <span class="key">"message"</span>: <span class="str">"다음 라이브 언제야?"</span>
+}</pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">200</span></div><p><code>reply</code>는 답변 문자열이고 <code>photo_url</code>은 사진의 전체 주소 또는 <code>null</code>이에요. 예시는 아래 매니저 일정을 등록한 뒤의 대화예요.</p><pre>{
+  <span class="key">"reply"</span>: <span class="str">"1월 5일 저녁 8시야. 그때 보자."</span>,
+  <span class="key">"photo_url"</span>: <span class="num">null</span>
+}</pre></div>
+</div>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>사진을 요청할 때</div><p>같은 주소로 원하는 장면을 담은 메시지를 보내요.</p><pre><span class="req">POST</span> /idols/4/messages
+<span class="dim">Authorization: Bearer demo-fan-token</span>
+<span class="dim">Content-Type: application/json</span>
+
+{
+  <span class="key">"message"</span>: <span class="str">"연습실에서 노래하는 사진 보내 줘."</span>
+}</pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>사진이 있을 때 <span class="result">200</span></div><p>답글과 사진 주소를 따로 받아 대화 안에 함께 표시해요.</p><pre>{
+  <span class="key">"reply"</span>: <span class="str">"방금 연습 끝났어. 여기."</span>,
+  <span class="key">"photo_url"</span>: <span class="str">"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2b.png"</span>
+}</pre></div>
+</div>
+<div class="status"><strong>상태 코드</strong><span><b>200</b>답변 반환. 사진이 없는 답변도 성공</span>
+<span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span>
+<span><b>404</b>해당 번호의 아이돌이 없음</span>
+<span><b>422</b>번호 오류 또는 메시지 누락, 형식 오류, 빈 문자열, 공백뿐인 말</span></div>
+</details>
+</article>
+<article class="get">
+<details open>
+<summary class="endpoint"><span class="verb">GET</span><code>/idols/<span>{idol_number}</span>/messages</code><strong>지난 대화와 받은 사진 보기</strong><span class="access role1"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>로그인한 회원</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p><code>idol_number</code>는 필수 경로 값이며 1 이상의 정수예요. 요청 본문은 없어요.</p><pre><span class="req">GET</span> /idols/4/messages
+<span class="dim">Authorization: Bearer demo-fan-token</span></pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">200</span></div><p>내 대화만 오래된 순으로 반환해요. <code>sender</code>는 <code>user</code> 또는 <code>idol</code>, <code>content</code>는 메시지, <code>photo_url</code>은 주소 또는 <code>null</code>이에요.</p><pre>[
+  {
+    <span class="key">"sender"</span>: <span class="str">"user"</span>,
+    <span class="key">"content"</span>: <span class="str">"연습실에서 노래하는 사진 보내 줘."</span>,
+    <span class="key">"photo_url"</span>: <span class="num">null</span>
+  },
+  {
+    <span class="key">"sender"</span>: <span class="str">"idol"</span>,
+    <span class="key">"content"</span>: <span class="str">"방금 연습 끝났어. 여기."</span>,
+    <span class="key">"photo_url"</span>: <span class="str">"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2b.png"</span>
+  }
+]</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>200</b>대화 목록 반환. 첫 대화 전에는 빈 배열</span>
+<span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span>
+<span><b>404</b>해당 번호의 아이돌이 없음</span>
+<span><b>422</b>아이돌 번호가 양의 정수가 아님</span></div>
+</details>
+</article>
+</section>
+<section id="memos" aria-labelledby="title-memos">
+<div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8m-8 4h4"/></svg><h2 id="title-memos">메모</h2><code>app/api/memos.py</code></div>
+<p class="intro">메모는 대화 중에 저장돼요. 회원은 본인 메모를 조회하거나 한 건씩 지울 수 있어요.</p>
+<article class="get">
+<details open>
+<summary class="endpoint"><span class="verb">GET</span><code>/memos</code><strong>나에 대한 메모 보기</strong><span class="access role1"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>로그인한 회원</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p>선택 쿼리 <code>idol_number</code>에 양의 정수를 넣으면 그 아이돌의 메모만 보여요. 생략하면 내 메모 전체를 조회해요.</p><pre><span class="req">GET</span> /memos?idol_number=4
+<span class="dim">Authorization: Bearer demo-fan-token</span></pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">200</span></div><p>메모 번호 <code>memo_number</code>와 아이돌 번호, 메모 내용 <code>content</code>를 반환해요. 삭제할 때 메모 번호를 사용해요.</p><pre>[
+  {
+    <span class="key">"memo_number"</span>: <span class="num">12</span>,
+    <span class="key">"idol_number"</span>: <span class="num">4</span>,
+    <span class="key">"content"</span>: <span class="str">"별하가 다음 주 면접을 앞두고 긴장하고 있다."</span>
+  }
+]</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>200</b>본인 메모 반환. 일치하는 메모가 없으면 빈 배열</span>
+<span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span>
+<span><b>422</b>아이돌 번호가 양의 정수가 아님</span></div>
+</details>
+</article>
+<article class="delete">
+<details open>
+<summary class="endpoint"><span class="verb">DELETE</span><code>/memos/<span>{memo_number}</span></code><strong>내 메모 한 건 지우기</strong><span class="access role1"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>로그인한 회원</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p><code>memo_number</code>는 필수 경로 값이며 1 이상의 정수예요. 요청 본문은 없어요.</p><pre><span class="req">DELETE</span> /memos/12
+<span class="dim">Authorization: Bearer demo-fan-token</span></pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">204</span></div><p>삭제에 성공하면 본문이 없어요. 화면에서는 해당 메모를 목록에서 제거해요.</p><pre class="dim">204 No Content</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>204</b>삭제 성공. 응답 본문 없음</span>
+<span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span>
+<span><b>403</b>다른 회원의 메모를 지우려 함</span>
+<span><b>404</b>없는 메모 또는 이미 삭제한 메모</span>
+<span><b>422</b>메모 번호가 양의 정수가 아님</span></div>
+</details>
+</article>
+</section>
+<section id="manager" aria-labelledby="title-manager">
+<div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3M8 12l3 3 5-6"/></svg><h2 id="title-manager">매니저</h2><code>app/api/manager.py</code></div>
+<p class="intro">이 라우터 전체에서 로그인과 매니저 권한을 확인해요. 등록한 일정은 공개 일정 조회와 대화에서 함께 사용해요.</p>
+<article class="post">
+<details open>
+<summary class="endpoint"><span class="verb">POST</span><code>/manager/schedules</code><strong>일정 등록하기</strong><span class="access role2"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3M8 12l3 3 5-6"/></svg>매니저</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p>본문에 양의 정수 <code>idol_number</code>, 문자열 <code>title</code>과 <code>kind</code>, 한국 시각 <code>starts_at</code>을 모두 보내요. 시각은 <code>YYYY-MM-DDTHH:mm</code> 형식이에요.</p><pre><span class="req">POST</span> /manager/schedules
+<span class="dim">Authorization: Bearer demo-manager-token</span>
+<span class="dim">Content-Type: application/json</span>
+
+{
+  <span class="key">"idol_number"</span>: <span class="num">4</span>,
+  <span class="key">"title"</span>: <span class="str">"태준의 겨울 라이브"</span>,
+  <span class="key">"kind"</span>: <span class="str">"라이브 방송"</span>,
+  <span class="key">"starts_at"</span>: <span class="str">"2027-01-05T20:00"</span>
+}</pre></div>
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>응답 예시 <span class="result">201</span></div><p>서버가 발급한 일정 번호 <code>schedule_number</code>와 저장된 일정을 돌려줘요. 일정 번호는 예시예요.</p><pre>{
+  <span class="key">"schedule_number"</span>: <span class="num">11</span>,
+  <span class="key">"idol_number"</span>: <span class="num">4</span>,
+  <span class="key">"title"</span>: <span class="str">"태준의 겨울 라이브"</span>,
+  <span class="key">"kind"</span>: <span class="str">"라이브 방송"</span>,
+  <span class="key">"starts_at"</span>: <span class="str">"2027-01-05T20:00"</span>
+}</pre></div>
+</div>
+
+<div class="status"><strong>상태 코드</strong><span><b>201</b>일정 등록 완료</span>
+<span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span>
+<span><b>403</b>로그인했지만 매니저가 아님</span>
+<span><b>404</b>해당 번호의 아이돌이 없음</span>
+<span><b>409</b>같은 아이돌의 같은 시작 시각에 이미 일정이 있음</span>
+<span><b>422</b>필수 값 누락, 빈 값, 번호 오류 또는 잘못된 날짜·시각 (예: 내일)</span></div>
+</details>
+</article>
+</section>
+<section id="guide" aria-labelledby="title-guide">
+<div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></svg><h2 id="title-guide">설계 이유와 공통 규칙</h2></div>
+<p class="intro">아래는 검토할 설계안이에요. 모든 주소와 토큰, 응답은 예시이며 이 페이지에서는 서버에 요청을 보내지 않아요.</p>
+<div class="notes">
+<div><h3>라우터를 나눈 기준</h3><div>
+<p>라우터는 관련 주소와 처리 함수를 한데 묶는 단위예요. 아이돌·일정·회원·대화·메모를 각각 분리하고, 일정 등록은 매니저 전용으로 뺐어요. 공개 조회와 등록을 같은 파일에 놓는 방식보다 권한 확인 범위가 분명해져요.</p>
+<p>각 구역의 파일마다 <code>APIRouter</code>를 하나씩 두고 공통 주소는 <code>prefix</code>, 자동 문서에 보일 이름은 <code>tags</code>로 정해요. 대화는 특정 아이돌에 속하지만 로그인과 에이전트 처리가 필요해 별도 파일로 관리해요.</p>
+<p>권장 접두사는 아이돌 <code>/idols</code>, 일정 <code>/schedules</code>, 회원 <code>/auth</code>, 대화 <code>/idols/{idol_number}/messages</code>, 메모 <code>/memos</code>, 매니저 <code>/manager</code>예요. 각 구역의 한글 제목을 태그로 사용해요.</p>
+</div></div>
+<div><h3>경로와 쿼리</h3><div>
+<p>하나를 고르는 필수 번호는 경로에 넣어요. <code>/idols/4</code>는 강태준의 프로필이에요. 목록을 거르는 선택 조건은 <code>?</code> 뒤 쿼리에 넣어요. <code>/schedules?month=2027-01</code>은 모든 아이돌의 1월 일정이에요.</p>
+<p>조회는 GET, 가입·로그인·메시지 전송·일정 등록은 POST, 메모 삭제는 DELETE로 정했어요. 새 계정과 일정은 201, 바로 결과를 받는 요청은 200, 응답 본문이 없는 삭제는 204예요.</p>
+</div></div>
+<div><h3>요청과 응답 형식</h3><div>
+<p>기본 주소는 <code>http://127.0.0.1:8000</code>이에요. 본문이 있을 때는 <code>Content-Type: application/json</code>을 사용해요. 예시 JSON의 필드는 모두 필수이고 번호는 양의 정수예요. 선택 쿼리는 필요할 때만 보내요.</p>
+<p>빈 문자열과 공백만 있는 값은 거절해요. 일정은 한국 시각으로 분 단위까지 기록하고 실제 달력에 있는 날짜인지 확인해요. 목록의 결과가 없으면 200과 <code>[]</code>를 반환해요.</p>
+</div></div>
+<div><h3>로그인과 의존성</h3><div>
+<p>의존성은 요청을 처리하기 전에 공통으로 필요한 값이나 검사 결과를 준비하는 함수예요. 로그인한 회원의 요청에는 <code>Authorization: Bearer &lt;토큰&gt;</code>을 보내요. 서버는 토큰이 유효한지, 만료됐는지 확인하고 현재 회원을 찾아요.</p>
+<p>매니저 계정은 서버 시작 시 준비하고 회원 가입은 팬만 허용해요. 화면에서 메뉴를 숨겨도 직접 요청할 수 있으니 매니저 라우터의 <code>dependencies</code>에서 역할까지 검사해요. 요청 본문에 있는 역할이나 회원 번호로 권한을 판단하지 않아요.</p>
+</div></div>
+<div><h3>데이터 분리와 중복</h3><div>
+<p>대화와 메모는 현재 회원 번호와 아이돌 번호를 함께 사용해 분리해요. 메모를 삭제하기 전에 소유자를 확인해요. 다른 회원의 메모는 권한 오류를 구별할 수 있게 403을 제안했어요. 이 구분은 해당 번호가 존재한다는 사실을 알려줄 수 있어요.</p>
+<p>DB 연결은 요청마다 열고 닫아요. 아이디와 <code>(idol_number, starts_at)</code> 조합에 각각 중복 금지 조건을 두면 동시에 들어오는 등록 요청도 처리할 수 있어요. 다른 아이돌은 같은 시각에 일정을 잡을 수 있어요.</p>
+</div></div>
+<div><h3>오류 처리</h3><div>
+<p>잘못된 입력은 422로, 조회할 대상이 없으면 404로 구분해요. 로그인 실패와 토큰 오류는 401, 권한 부족은 403, 중복은 409예요. 대화는 메시지와 아이돌을 확인한 후에만 에이전트를 호출해요.</p>
+<p>오류 응답은 <code>{"detail": "아이돌을 찾을 수 없습니다."}</code>처럼 이유를 담아 보낼 것을 제안해요. 검증 오류도 같은 문자열 형식을 쓰려면 <code>RequestValidationError</code> 처리기를 따로 두어야 해요. 비밀번호, 인증 헤더, 원본 요청 본문은 오류에 포함하지 않아요.</p>
+</div></div>
+<div><h3>답변과 사진</h3><div>
+<p>에이전트는 DB에 있는 일정만 안내하고, 팬의 근황이나 취향을 들으면 메모에 남겨요. 개인 연락처나 사적인 만남은 캐릭터 말투로 거절해요. 이런 대화도 정상 답변이므로 200을 반환해요.</p>
+<p>프로필 이미지는 <code>image_url</code>, 대화 사진은 <code>photo_url</code>로 구분해요. 사진은 답글에 섞지 않고 브라우저에서 열 수 있는 전체 주소로 돌려줘요. 팬에게 보낸 사진은 추측하기 어려운 파일명으로 저장해요. 주소를 아는 사람은 열 수 있으므로 대화 기록은 회원 본인에게만 보여 줘요.</p>
+</div></div>
+<div><h3>FastAPI 공식 문서</h3><div><p><a href="https://fastapi.tiangolo.com/tutorial/bigger-applications/">라우터와 공통 의존성</a> · <a href="https://fastapi.tiangolo.com/tutorial/query-params/">쿼리 매개변수</a> · <a href="https://fastapi.tiangolo.com/tutorial/response-status-code/">응답 상태 코드</a> · <a href="https://fastapi.tiangolo.com/tutorial/handling-errors/">예외 처리</a></p></div></div>
+</div>
+</section>
+</main>
+<footer class="wrap"><span>16일차 · API 명세 검토용</span><a href="#top">맨 위로 ↑</a></footer>
+<script>
+const links = [...document.querySelectorAll('.links a')];
+const sections = [...document.querySelectorAll('main section')];
+const cards = [...document.querySelectorAll('article details')];
+const toggle = document.querySelector('#toggle');
+const nav = document.querySelector('nav');
+function highlight() {
+  const edge = nav.offsetHeight + 32;
+  const here = sections.filter(el => el.getBoundingClientRect().top <= edge).pop() || sections[0];
+  for (const link of links) {
+    if (link.hash === '#' + here.id) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+function update() {
+  const open = cards.some(card => card.open);
+  toggle.querySelector('span').textContent = open ? '모두 접기' : '모두 펼치기';
+  toggle.querySelector('path').setAttribute('d', open ? 'M6 3l6 6 6-6M6 21l6-6 6 6' : 'M6 9l6-6 6 6M6 15l6 6 6-6');
+  highlight();
+}
+toggle.hidden = false;
+toggle.addEventListener('click', () => {
+  const anchor = links.find(link => link.hasAttribute('aria-current'));
+  const keep = anchor && window.scrollY >= nav.offsetTop - 1 && window.scrollY > 0;
+  const open = !cards.some(card => card.open);
+  cards.forEach(card => card.open = open);
+  if (keep) document.querySelector(anchor.hash).scrollIntoView();
+  update();
+});
+cards.forEach(card => card.addEventListener('toggle',update));
+window.addEventListener('scroll',highlight,{passive:true});
+window.addEventListener('hashchange',highlight);
+window.addEventListener('resize',highlight);
+let restore;
+window.addEventListener('beforeprint', () => {
+  restore = cards.filter(card => !card.open);
+  cards.forEach(card => card.open = true);
+});
+window.addEventListener('afterprint', () => restore?.forEach(card => card.open = false));
+update();
+</script>
+</body>
+</html>
