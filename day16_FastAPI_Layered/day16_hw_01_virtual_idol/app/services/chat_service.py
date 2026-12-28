@@ -33,8 +33,10 @@ def _messages(ctx: ChatContext) -> list[BaseMessage]:
     )
     messages: list[BaseMessage] = []
     for row in recent:
-        cls = HumanMessage if row["sender"] == "user" else AIMessage
-        messages.append(cls(content=row["content"]))
+        if row["sender"] == "user":
+            messages.append(HumanMessage(content=row["content"]))
+        elif content := prompts.natural_reply(ctx.idol["name"], row["content"]):
+            messages.append(AIMessage(content=content))
 
     # 저장한 메모를 시스템 지침과 분리하고 이번 메시지는 딱 한 번만 전달한다.
     facts = [m["content"] for m in memos]
@@ -71,7 +73,9 @@ def _answer(agent: Agent | None, ctx: ChatContext) -> str:
         return ctx.photo_status
     # 모델이 지어낸 링크 대신 실제로 생성된 파일만 API 계층에서 주소로 바꾼다.
     reply = re.sub(r"https?://\S+|/photos/\S+", "", reply).strip()
-    return reply or ctx.photo_status or fallback
+    return (
+        prompts.natural_reply(ctx.idol["name"], reply) or ctx.photo_status or fallback
+    )
 
 
 def send_message(

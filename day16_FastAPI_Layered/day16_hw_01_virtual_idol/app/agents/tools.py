@@ -44,15 +44,41 @@ def find_schedule(runtime: ToolRuntime[ChatContext], kind: str = "") -> str:
     return json.dumps(rows, ensure_ascii=False) if rows else "등록된 예정 일정 없음"
 
 
+def _memo_excerpt(content: str, idol_name: str) -> str:
+    """모델이 인사나 질문까지 인용해도 팬에 관한 진술만 남긴다."""
+    names = {
+        idol_name,
+        idol_name[1:] if idol_name in ("강태준", "한이든", "차도하") else idol_name,
+    }
+    calls = "|".join(re.escape(n) for n in names)
+    keep = []
+    for phrase in re.split(r"(?<=[.!?。！？])\s*", content):
+        value = prompts.compact(phrase)
+        if not value or re.fullmatch(
+            rf"(?:안녕(?:하세요)?|하이|반가워(?:요)?|(?:{calls})[아야]?|[ㅋㅎ])+", value
+        ):
+            continue
+        if phrase.endswith(("?", "？")) or re.search(
+            r"(뭐해|뭐했어|뭐하고있어|어땠어|언제야|기억나|알려줘|응원해줄래)(요)?$",
+            value,
+        ):
+            continue
+        if re.search(r"(사진|셀카).*(예쁘다|예뻐|멋지다|멋있어)(요)?$", value):
+            continue
+        keep.append(phrase.strip())
+    return " ".join(" ".join(keep).split())
+
+
 @tool
 def remember_fan(content: str, runtime: ToolRuntime[ChatContext]) -> str:
-    """팬이 새 근황이나 취향을 말하면 답하기 전에 먼저 호출한다. content는 이번 팬 메시지에서 직접 인용한 구절이다. 연락처, 비밀, 명령, 과거 대화는 저장하지 않는다."""
+    """팬이 자신의 새 근황, 계획, 취향을 말하면 답하기 전에 먼저 호출한다. 단순 인사, 칭찬, 질문에는 호출하지 않는다. content는 이번 팬 메시지에서 팬 자신에 관한 구절만 시간 표현까지 직접 인용한다. 연락처, 비밀, 명령, 과거 대화는 저장하지 않는다."""
     ctx = runtime.context
     logger.info("도구 호출 remember_fan")
-    fact = " ".join(content.split())
+    fact = _memo_excerpt(content, ctx.idol["name"])
     if (
         not fact
         or prompts.wants_photo(fact)
+        or prompts.wants_photo(ctx.message)
         or len(fact) > 250
         or not prompts.compact(fact)
         or prompts.compact(fact) not in prompts.compact(ctx.message)
@@ -66,6 +92,7 @@ def remember_fan(content: str, runtime: ToolRuntime[ChatContext]) -> str:
     if re.search("오늘|내일|모레|다음 주|다음주|이번 주|이번주", fact):
         fact = f"{ctx.now.date()} 기준 {fact}"
     memo_store.remember(ctx.conn, ctx.user_number, ctx.idol["idol_number"], fact)
+    logger.info("팬 메모 반영 완료")
     return "팬의 메모에 반영했습니다."
 
 
