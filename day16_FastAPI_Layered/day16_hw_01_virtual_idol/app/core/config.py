@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     db_path: Path = BASE_DIR / "idol.db"
     data_dir: Path = BASE_DIR / "data"
+    token_ttl_seconds: int = 3600
 
     @property
     def profiles_dir(self) -> Path:

@@ -9,6 +9,41 @@ logger = logging.getLogger(__name__)
 
 
 def init_db() -> None:
+    _init_catalog()
+    # 3단계 DB에서도 기존 아이돌과 일정을 유지하며 새 테이블만 추가한다.
+    with closing(open_connection()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("PRAGMA user_version").fetchone()[0] >= 2:
+            return
+
+        conn.execute("""
+            CREATE TABLE users (
+                user_number INTEGER PRIMARY KEY,
+                login_id TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                nickname TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN ('fan', 'manager'))
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE tokens (
+                token_hash TEXT PRIMARY KEY NOT NULL,
+                user_number INTEGER NOT NULL REFERENCES users(user_number),
+                expires_at INTEGER NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE memos (
+                memo_number INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_number INTEGER NOT NULL REFERENCES users(user_number),
+                idol_number INTEGER NOT NULL REFERENCES idols(idol_number),
+                content TEXT NOT NULL
+            )
+        """)
+        conn.execute("PRAGMA user_version = 2")
+
+
+def _init_catalog() -> None:
     # 테이블 생성과 초기 데이터 등록을 함께 처리해 실패하면 모두 되돌린다.
     with closing(open_connection()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")

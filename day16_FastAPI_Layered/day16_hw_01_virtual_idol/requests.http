@@ -2,6 +2,13 @@
 
 @host = http://127.0.0.1:8000
 
+# 4단계에서 06번과 19번을 실행하면 REST Client가 각 로그인 응답을 재사용합니다.
+@fanToken = {{fanLogin.response.body.$.token}}
+@managerToken = {{managerLogin.response.body.$.token}}
+# 29~30번은 메모가 있을 때만 사용합니다. 직접 만든 테스트용 메모 번호를 지정하세요.
+@otherMemoNumber = 0
+@myMemoNumber = 0
+
 ### 3단계 01. 아이돌 목록 — 200, 번호순으로 6명의 번호와 이름
 GET {{host}}/idols
 
@@ -43,3 +50,235 @@ GET {{host}}/schedules?month=2027-13
 
 ### 14. 음수인 아이돌 번호 — 422
 GET {{host}}/schedules?idol_number=-1
+
+### 4단계 01. 팬 가입 — 201
+# 최초 실행은 01번부터 순서대로 진행합니다. 이미 가입했다면 06번부터 로그인합니다.
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "login_id": "fan04",
+  "password": "fan-pass-04",
+  "nickname": "별빛"
+}
+
+### 4단계 02. 같은 아이디로 재가입 — 409
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "login_id": "fan04",
+  "password": "fan-pass-04",
+  "nickname": "달빛"
+}
+
+### 4단계 03. 빈 아이디 — 422
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "login_id": "",
+  "password": "fan-pass-04",
+  "nickname": "별빛"
+}
+
+### 4단계 04. 공백뿐인 닉네임 — 422
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "login_id": "fan05",
+  "password": "fan-pass-04",
+  "nickname": "   "
+}
+
+### 4단계 05. 가입 요청에 역할을 넣을 수 없음 — 422
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "login_id": "fan05",
+  "password": "fan-pass-04",
+  "nickname": "달빛",
+  "role": "manager"
+}
+
+### 4단계 06. 팬 로그인 — 200, 토큰 발급
+# @name fanLogin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "login_id": "fan04",
+  "password": "fan-pass-04"
+}
+
+### 4단계 07. 잘못된 비밀번호 — 401
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "login_id": "fan04",
+  "password": "wrong"
+}
+
+### 4단계 08. 가입하지 않은 아이디 — 401
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "login_id": "not-signed-up",
+  "password": "wrong"
+}
+
+### 4단계 09. 팬 내 정보 — 200, 별빛과 fan
+GET {{host}}/auth/me
+Authorization: Bearer {{fanToken}}
+
+### 4단계 10. 토큰 없이 내 정보 조회 — 401
+GET {{host}}/auth/me
+
+### 4단계 11. 잘못된 토큰 — 401
+GET {{host}}/auth/me
+Authorization: Bearer invalid-token
+
+### 4단계 12. 토큰 없이 메모 조회 — 401
+GET {{host}}/memos
+
+### 4단계 13. 내 메모 목록 — 200, 메모가 없으면 []
+GET {{host}}/memos
+Authorization: Bearer {{fanToken}}
+
+### 4단계 14. 태준이가 남긴 내 메모만 조회 — 200
+GET {{host}}/memos?idol_number=4
+Authorization: Bearer {{fanToken}}
+
+### 4단계 15. 잘못된 아이돌 번호로 메모 조회 — 422
+GET {{host}}/memos?idol_number=0
+Authorization: Bearer {{fanToken}}
+
+### 4단계 16. 없는 메모 삭제 — 404
+DELETE {{host}}/memos/999999999
+Authorization: Bearer {{fanToken}}
+
+### 4단계 17. 잘못된 번호로 메모 삭제 — 422
+DELETE {{host}}/memos/0
+Authorization: Bearer {{fanToken}}
+
+### 4단계 18. 토큰 없이 메모 삭제 — 401
+DELETE {{host}}/memos/999999999
+
+### 4단계 19. 매니저 로그인 — 200, 토큰 발급
+# @name managerLogin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "login_id": "manager",
+  "password": "manager1234"
+}
+
+### 4단계 20. 매니저 내 정보 — 200, manager
+GET {{host}}/auth/me
+Authorization: Bearer {{managerToken}}
+
+### 4단계 21. 토큰 없이 일정 등록 — 401
+POST {{host}}/manager/schedules
+Content-Type: application/json
+
+{
+  "idol_number": 4,
+  "title": "태준의 연습실 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "2027-02-14T19:00"
+}
+
+### 4단계 22. 팬이 일정 등록 — 403
+POST {{host}}/manager/schedules
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{
+  "idol_number": 4,
+  "title": "태준의 연습실 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "2027-02-14T19:00"
+}
+
+### 4단계 23. 없는 아이돌의 일정 등록 — 404
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "idol_number": 999,
+  "title": "태준의 연습실 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "2027-02-14T19:00"
+}
+
+### 4단계 24. 잘못된 일정 시각 — 422
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "idol_number": 4,
+  "title": "태준의 연습실 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "내일"
+}
+
+### 4단계 25. 존재하지 않는 날짜 — 422
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "idol_number": 4,
+  "title": "태준의 연습실 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "2027-02-30T19:00"
+}
+
+### 4단계 26. 매니저가 태준 일정 등록 — 201, 다시 보내면 409
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "idol_number": 4,
+  "title": "태준의 연습실 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "2027-02-14T19:00"
+}
+
+### 4단계 27. 같은 아이돌의 같은 시각에 다른 제목으로 등록 — 409
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "idol_number": 4,
+  "title": "팬과의 대화",
+  "kind": "라이브 방송",
+  "starts_at": "2027-02-14T19:00"
+}
+
+### 4단계 28. 공개 일정에서 등록 결과 확인 — 200, 태준의 연습실 라이브
+GET {{host}}/schedules?idol_number=4&month=2027-02
+
+### 4단계 29. 다른 팬의 메모 삭제 시도 — 403
+# 5단계에서 테스트 메모가 생기면 파일 위쪽의 메모 번호 변수를 바꿉니다. 기본값 0은 422입니다.
+DELETE {{host}}/memos/{{otherMemoNumber}}
+Authorization: Bearer {{fanToken}}
+
+### 4단계 30. 내 테스트 메모 삭제 — 204, 본문 없음. 재요청하면 404
+# 5단계에서 테스트 메모가 생기면 파일 위쪽의 메모 번호 변수를 바꿉니다. 기본값 0은 422입니다.
+DELETE {{host}}/memos/{{myMemoNumber}}
+Authorization: Bearer {{fanToken}}
+
+### 4단계 31. 만료된 팬 토큰 확인 — 401, 06번 로그인 후 1시간이 지나야 확인 가능
+# 다시 로그인하지 않고 09번과 같은 토큰을 사용합니다. 만료 전에는 200입니다.
+GET {{host}}/auth/me
+Authorization: Bearer {{fanToken}}

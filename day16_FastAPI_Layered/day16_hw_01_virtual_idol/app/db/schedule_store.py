@@ -20,3 +20,18 @@ def list_schedules(
         },
     )
     return [dict(row) for row in rows]
+
+
+def insert_schedule(
+    conn: sqlite3.Connection, idol_number: int, title: str, kind: str, starts_at: str
+) -> dict[str, Any] | None:
+    row = conn.execute(
+        """
+        INSERT INTO schedules (idol_number, title, kind, starts_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT (idol_number, starts_at) DO NOTHING
+        RETURNING schedule_number, idol_number, title, kind, starts_at
+        """,
+        (idol_number, title, kind, starts_at),
+    ).fetchone()
+    return dict(row) if row else None

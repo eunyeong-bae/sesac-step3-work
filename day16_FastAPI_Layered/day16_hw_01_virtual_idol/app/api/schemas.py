@@ -1,4 +1,7 @@
-from pydantic import BaseModel
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class IdolSummary(BaseModel):
@@ -27,3 +30,52 @@ class Schedule(BaseModel):
 
 class ErrorResponse(BaseModel):
     detail: str
+
+
+# 공백뿐인 값은 거부하되 비밀번호에 포함된 공백은 보존한다.
+NonBlank = Annotated[str, Field(pattern=r"\S")]
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    login_id: NonBlank
+    password: Annotated[
+        NonBlank, Field(json_schema_extra={"format": "password"}, repr=False)
+    ]
+
+
+class SignupRequest(LoginRequest):
+    nickname: NonBlank
+
+
+class UserResponse(BaseModel):
+    nickname: str
+    role: Literal["fan", "manager"]
+
+
+class TokenResponse(BaseModel):
+    token: str
+
+
+class Memo(BaseModel):
+    memo_number: int
+    idol_number: int
+    content: str
+
+
+class ScheduleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    idol_number: int = Field(gt=0, strict=True)
+    title: NonBlank
+    kind: NonBlank
+    starts_at: str = Field(
+        pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+        description="한국 시각 (YYYY-MM-DDTHH:mm)",
+    )
+
+    @field_validator("starts_at")
+    @classmethod
+    def validate_starts_at(cls, value: str) -> str:
+        # 형식이 맞아도 2월 30일처럼 존재하지 않는 날짜는 거부한다.
+        datetime.fromisoformat(value)
+        return value
