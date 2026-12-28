@@ -36,6 +36,22 @@ class ErrorResponse(BaseModel):
 NonBlank = Annotated[str, Field(pattern=r"\S")]
 
 
+class MessageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    message: NonBlank
+
+
+class ChatReply(BaseModel):
+    reply: str
+    photo_url: str | None
+
+
+class MessageHistory(BaseModel):
+    sender: Literal["user", "idol"]
+    content: str
+    photo_url: str | None
+
+
 class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     login_id: NonBlank

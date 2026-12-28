@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, idols, manager, memos, schedules
+from app.api import auth, chat, idols, manager, memos, schedules
 from app.core.config import settings
 from app.db.connection import open_connection
 from app.db.init_db import init_db
@@ -18,6 +18,7 @@ logging.basicConfig(level=logging.INFO)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    settings.photos_dir.mkdir(parents=True, exist_ok=True)
     with closing(open_connection()) as conn:
         auth_service.ensure_manager(conn)
     yield
@@ -29,6 +30,12 @@ app.include_router(schedules.router)
 app.include_router(auth.router)
 app.include_router(memos.router)
 app.include_router(manager.router)
+app.include_router(chat.router)
+app.mount(
+    "/photos",
+    StaticFiles(directory=settings.photos_dir, check_dir=False),
+    name="photos",
+)
 app.mount("/profiles", StaticFiles(directory=settings.profiles_dir), name="profiles")
 
 
@@ -44,6 +51,7 @@ async def validation_error(
         "login_id": "아이디를 입력해 주세요.",
         "password": "비밀번호를 입력해 주세요.",
         "nickname": "닉네임을 입력해 주세요.",
+        "message": "공백이 아닌 메시지를 입력해 주세요.",
         "title": "일정 제목을 입력해 주세요.",
         "kind": "일정 종류를 입력해 주세요.",
     }

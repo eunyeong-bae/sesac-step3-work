@@ -10,6 +10,45 @@ logger = logging.getLogger(__name__)
 
 def init_db() -> None:
     _init_catalog()
+    _init_accounts()
+    _init_chat()
+
+
+def _init_chat() -> None:
+    with closing(open_connection()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("PRAGMA user_version").fetchone()[0] >= 3:
+            return
+        conn.execute("""
+            CREATE TABLE messages (
+                message_number INTEGER PRIMARY KEY,
+                user_number INTEGER NOT NULL REFERENCES users(user_number),
+                idol_number INTEGER NOT NULL REFERENCES idols(idol_number),
+                sender TEXT NOT NULL CHECK (sender IN ('user', 'idol')),
+                content TEXT NOT NULL,
+                photo_filename TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute(
+            "CREATE INDEX conversation ON messages(user_number, idol_number, message_number)"
+        )
+        conn.execute("""
+            CREATE TABLE photo_requests (
+                request_number INTEGER PRIMARY KEY,
+                user_number INTEGER NOT NULL REFERENCES users(user_number),
+                idol_number INTEGER NOT NULL REFERENCES idols(idol_number),
+                status TEXT NOT NULL CHECK (status IN ('pending', 'success', 'failed')),
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute(
+            "CREATE INDEX daily_photos ON photo_requests(user_number, created_at)"
+        )
+        conn.execute("PRAGMA user_version = 3")
+
+
+def _init_accounts() -> None:
     # 3단계 DB에서도 기존 아이돌과 일정을 유지하며 새 테이블만 추가한다.
     with closing(open_connection()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")

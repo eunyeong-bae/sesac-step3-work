@@ -2,6 +2,22 @@ import sqlite3
 from typing import Any
 
 
+def remember(
+    conn: sqlite3.Connection, user_number: int, idol_number: int, content: str
+) -> None:
+    with conn:
+        conn.execute(
+            """
+            INSERT INTO memos (user_number, idol_number, content)
+            SELECT :user, :idol, :content WHERE NOT EXISTS (
+                SELECT 1 FROM memos
+                WHERE user_number = :user AND idol_number = :idol AND content = :content
+            )
+            """,
+            {"user": user_number, "idol": idol_number, "content": content},
+        )
+
+
 def list_memos(
     conn: sqlite3.Connection, user_number: int, idol_number: int | None
 ) -> list[dict[str, Any]]:

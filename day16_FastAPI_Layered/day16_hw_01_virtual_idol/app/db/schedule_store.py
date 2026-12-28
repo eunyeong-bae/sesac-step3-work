@@ -2,6 +2,21 @@ import sqlite3
 from typing import Any
 
 
+def upcoming(
+    conn: sqlite3.Connection, idol_number: int, now: str, kind: str | None
+) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        """
+        SELECT title, kind, starts_at FROM schedules
+        WHERE idol_number = :idol AND starts_at >= :now
+          AND (:kind IS NULL OR kind = :kind)
+        ORDER BY starts_at
+        """,
+        {"idol": idol_number, "now": now, "kind": kind},
+    )
+    return [dict(row) for row in rows]
+
+
 def list_schedules(
     conn: sqlite3.Connection, idol_number: int | None, month: str | None
 ) -> list[dict[str, Any]]:
