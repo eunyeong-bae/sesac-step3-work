@@ -3,7 +3,7 @@
 배우는 것: 요청 다섯 개가 동시에 올 때, 동기 호출과 비동기 호출의 처리 시간이 얼마나 다른지
 직접 하기: 다른 요청을 멈추는 코드를 await 로 고치기(TODO 4), Solar 의 답을 await 로 받는 책 추천 만들기(TODO 5)
 
-실행: uv run uvicorn 02_async:app
+실행: uv run uvicorn 02_async:app --reload
 측정: 다른 터미널에서 uv run python measure.py /sync 5
 """
 
@@ -51,7 +51,8 @@ async def ask_delivery() -> dict[str, str]:
     """택배사에 배송 상태를 묻습니다. 답을 기다리는 시간은 2초 쉬기로 대신합니다."""
     # TODO 4: 한 고객의 답을 기다리는 동안 다른 고객의 요청도 처리하도록, 아래 줄을 await 로 고칩니다
     # 함수: asyncio.sleep(초)
-    time.sleep(2)
+    # time.sleep(2)
+    await asyncio.sleep(2)
     return {"status": "배송 중"}
 
 
@@ -77,4 +78,6 @@ async def recommend_book(question: str, llm: LLMDep) -> dict[str, str]:
     """질문에 맞는 책을 Solar 가 추천합니다."""
     # TODO 5: await 와 llm.ainvoke 로 답을 받아, 답의 .text 를 {"answer": 글} 로 돌려줍니다
     # 메시지 리스트: [SystemMessage(RECOMMEND_PROMPT), HumanMessage(question)]
-    pass
+    answer = await llm.ainvoke([SystemMessage(RECOMMEND_PROMPT), HumanMessage(question)])
+
+    return {'answer': answer.text}
