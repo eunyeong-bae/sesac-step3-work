@@ -49,19 +49,20 @@ day17_hw_01_idol_live/
 
 ## 03. 준비
 
-- [ ] 켜 둔 서버를 `Ctrl+C` 로 끄기
-- [ ] VS Code 탐색기에서 `내작업/day16_FastAPI_Layered/day16_hw_01_virtual_idol` 의 `app`, `front`, `data`, `docs`, `photos`, `requests.http`, `idol.db` 를 복사해 `내작업/day17_LangGraph_SSE/day17_hw_01_idol_live` 에 붙여 넣기
-- [ ] 어제 과제를 마치지 못했으면, 위 항목 대신 `start_code` 폴더 안의 `app`, `front`, `data`, `docs`, `requests.http` 를 복사해 붙여 넣기. 어제 내 아이돌을 만들었으면 `data` 는 어제 폴더의 것을 복사하고, 만들지 않았으면 1번 아이돌로 합니다
-- [ ] VS Code 의 **File > Open Folder** 로 `내작업/day17_LangGraph_SSE/day17_hw_01_idol_live` 폴더를 열고, Codex 에서 새 대화 시작하기. 이 폴더를 열어야 Codex 가 과제의 `AGENTS.md` 를 읽습니다
-- [ ] 터미널 두 개를 열어 API 와 화면을 하나씩 켜기
+- [v] 켜 둔 서버를 `Ctrl+C` 로 끄기
+- [v] VS Code 탐색기에서 `내작업/day16_FastAPI_Layered/day16_hw_01_virtual_idol` 의 `app`, `front`, `data`, `docs`, `photos`, `requests.http`, `idol.db` 를 복사해 `내작업/day17_LangGraph_SSE/day17_hw_01_idol_live` 에 붙여 넣기
+- [v] 어제 과제를 마치지 못했으면, 위 항목 대신 `start_code` 폴더 안의 `app`, `front`, `data`, `docs`, `requests.http` 를 복사해 붙여 넣기. 어제 내 아이돌을 만들었으면 `data` 는 어제 폴더의 것을 복사하고, 만들지 않았으면 1번 아이돌로 합니다
+- [v] VS Code 의 **File > Open Folder** 로 `내작업/day17_LangGraph_SSE/day17_hw_01_idol_live` 폴더 열기
+- [ ] Codex 에서 새 대화 시작하기. 이 폴더를 열어야 Codex 가 과제의 `AGENTS.md` 를 읽습니다
+- [v] 터미널 두 개를 열어 API 와 화면을 하나씩 켜기
 
   ```bash
   uv run uvicorn app.main:app          # API. 자동 문서는 http://127.0.0.1:8000/docs
   uv run streamlit run front/app.py    # 화면. http://localhost:8501
   ```
 
-- [ ] 화면에서 팬으로 로그인해 아이돌에게 말을 걸고, 답이 오는지 보기. 시작 코드를 쓰면 먼저 회원 가입을 합니다
-- [ ] commit
+- [v] 화면에서 팬으로 로그인해 아이돌에게 말을 걸고, 답이 오는지 보기. 시작 코드를 쓰면 먼저 회원 가입을 합니다
+- [v] commit
 
 사진 한 장을 그리는 데 1분쯤 걸리고 내 Codex 사용량을 씁니다. 팬 한 명이 하루에 세 장까지 받으므로, 테스트할 때는 한두 장만 부탁합니다. 사진을 기다리는 동안 그 화면에서 다른 버튼을 누르거나 새로 고치면, 요청이 끊겨 대화와 사진이 저장되지 않을 수 있습니다.
 
