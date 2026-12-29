@@ -83,6 +83,42 @@ h3{font-size:17px}
 .notes a{font-weight:600}
 footer{padding:19px 0 36px;display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 footer a{flex:none}
+/* 실시간 대화 예시 */
+#chat-stream .rules{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;font-size:14px}
+#chat-stream dt{font:600 13px/1.75 var(--mono);color:var(--purple)}
+#chat-stream dd{margin:0}
+.scenarios{border:0;border-top:1px solid var(--line);min-width:0;padding:18px 24px 22px;margin:0}
+.scenarios legend{float:left;width:100%;font-size:16px;font-weight:700;margin-bottom:11px}
+.scenarios input{position:absolute;width:1px;height:1px;opacity:0}
+.scenarios label{display:inline-block;cursor:pointer;color:var(--muted);font-weight:650;padding:6px 16px;border-radius:7px;font-size:14px}
+.scenarios input:checked+label{background:var(--purple);color:white}
+.scenarios input:focus-visible+label{outline:3px solid #9475ed;outline-offset:2px}
+.scene{display:none;clear:both}
+#greeting:checked~.greeting,#schedule:checked~.schedule,#photo:checked~.photo{display:block}
+.scene h3{margin:17px 0 4px;font-size:16px}
+.scene p{font-size:14px;color:var(--muted)}
+.scene ol{list-style:none;margin:14px 0 0;padding:0;counter-reset:step}
+.scene li{position:relative;display:grid;grid-template-columns:minmax(190px,29%) minmax(0,1fr);gap:8px 20px;align-items:center;counter-increment:step;padding:6px 0 6px 40px;font-size:14px}
+.scene li::before{content:counter(step);position:absolute;left:0;top:50%;transform:translateY(-50%);width:26px;text-align:center;font:600 13px/26px var(--mono);background:#eeebff;color:var(--purple);border-radius:50%}
+.scene li:not(:last-child)::after{content:"";position:absolute;left:12px;width:2px;height:calc(100% - 26px);top:calc(50% + 13px);background:var(--line)}
+.scene li:last-child::before{background:#def5ed;color:#09604a}
+.scene pre{padding:9px 14px}
+.scene pre b{color:var(--purple)}
+.scene li:last-child pre b{color:var(--method)}
+@media(max-width:700px){
+ .scenarios{padding:14px}
+ .scenarios label{padding:6px 10px;font-size:13px}
+ .scene li{grid-template-columns:minmax(0,1fr);padding-left:34px}
+ .scene pre{padding:9px}
+ .scene li::before{top:6px;transform:none}
+ .scene li:not(:last-child)::after{top:32px}
+ #chat-stream .rules,.scene p,.scene li{font-size:13px}
+}
+@media print{
+ .scenarios input,.scenarios label{display:none}
+ .scene{display:block;break-inside:avoid}
+ #chat-stream{break-inside:auto}
+}
 @media(max-width:1020px){
  .cover>svg{width:39%;right:-40px}
  .links{gap:16px}
@@ -170,16 +206,16 @@ footer a{flex:none}
 <use href="#star" transform="translate(158 147) rotate(12) scale(.35)" fill="#ffb9db"/>
 <use href="#star" transform="translate(382 83) rotate(12) scale(.46)" fill="#82d6ff"/>
 </svg>
-<div class="kicker"><span>검토안</span>라우터 6개 · 기능 11개</div>
+<div class="kicker"><span>검토안</span>라우터 6개 · 기능 12개</div>
 <h1>버추얼 아이돌 챗봇 API 명세</h1>
-<div class="meta"><code>http://127.0.0.1:8000</code><a href="#guide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></svg>설계 이유와 공통 규칙</a></div>
+<div class="meta"><code>http://127.0.0.1:8000</code><a href="#guide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></svg>설계 이유와 공통 규칙</a><a href="#chat-stream">실시간 대화 예시 ↓</a></div>
 </div>
 </header>
 <nav aria-label="라우터 목록"><div class="wrap bar">
 <div class="links"><a href="#idols"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2ZM19 2v5m-2.5-2.5h5"/></svg>아이돌<small>2</small></a>
 <a href="#schedules"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></svg>일정<small>1</small></a>
 <a href="#auth"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 6 0 0 1 16 0"/></svg>회원<small>3</small></a>
-<a href="#chat"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6q0-2 2-2h14q2 0 2 2v10q0 2-2 2H9l-6 4zM7 9h10M7 13h6"/></svg>대화<small>2</small></a>
+<a href="#chat"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6q0-2 2-2h14q2 0 2 2v10q0 2-2 2H9l-6 4zM7 9h10M7 13h6"/></svg>대화<small>3</small></a>
 <a href="#memos"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8m-8 4h4"/></svg>메모<small>2</small></a>
 <a href="#manager"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3M8 12l3 3 5-6"/></svg>매니저<small>1</small></a></div>
 <button type="button" id="toggle" hidden><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l6 6 6-6M6 21l6-6 6 6"/></svg><span>모두 접기</span></button>
@@ -332,7 +368,7 @@ footer a{flex:none}
 </section>
 <section id="chat" aria-labelledby="title-chat">
 <div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6q0-2 2-2h14q2 0 2 2v10q0 2-2 2H9l-6 4zM7 9h10M7 13h6"/></svg><h2 id="title-chat">대화</h2><code>app/api/chat.py</code></div>
-<p class="intro">같은 아이돌과 나눈 대화에 새 메시지를 보내거나 이전 기록을 읽어요. 로그인한 회원별로 기록을 분리해요.</p>
+<p class="intro">같은 아이돌과 나눈 대화에 새 메시지를 보내거나 이전 기록을 읽어요. 로그인한 회원별로 기록을 분리해요. <a href="#chat-stream">실시간 대화 예시 보기</a></p>
 <article class="post">
 <details open>
 <summary class="endpoint"><span class="verb">POST</span><code>/idols/<span>{idol_number}</span>/messages</code><strong>메시지 보내고 답 받기</strong><span class="access role1"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>로그인한 회원</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
@@ -366,6 +402,79 @@ footer a{flex:none}
 <span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span>
 <span><b>404</b>해당 번호의 아이돌이 없음</span>
 <span><b>422</b>번호 오류 또는 메시지 누락, 형식 오류, 빈 문자열, 공백뿐인 말</span></div>
+</details>
+</article>
+<article class="post" id="chat-stream">
+<details open>
+<summary class="endpoint"><span class="verb">POST</span><code>/idols/<span>{idol_number}</span><wbr>/messages<wbr>/stream</code><strong>실시간으로 답 받기</strong><span class="access role1"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>로그인한 회원</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="pair">
+<div class="panel">
+<div class="mini"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div>
+<p>기존 대화 주소 끝에 <code>/stream</code>을 붙여요. 아이돌 번호, 로그인 토큰과 <code>message</code>는 그대로 보내요. 검사를 통과하지 못하면 이벤트 없이 오류 상태 코드를 반환해요.</p>
+<pre><span class="req">POST</span> /idols/4/messages/stream
+<span class="dim">Authorization: Bearer &lt;로그인 토큰&gt;
+Content-Type: application/json</span>
+
+{<span class="key">"message"</span>: <span class="str" id="stream-message">"태준아, 안녕!"</span>}</pre>
+</div>
+<div class="panel">
+<div class="mini"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>실시간 응답 <span class="result">200</span> <code>text/event-stream</code></div>
+<p>한 요청에 여러 이벤트를 보내요. <code>event</code>는 화면이 할 일을 구분하는 이름이고, <code>data</code>는 그때 쓸 JSON 내용이에요.</p>
+<dl class="rules">
+<dt>status</dt><dd>도구를 쓰기 시작할 때마다 <code>text</code>로 작업을 안내해요. 도구를 쓰지 않으면 생략해요.</dd>
+<dt>token</dt><dd>팬에게 보낼 답이 나오는 대로 <code>text</code>를 보내요. 공백까지 순서대로 붙이면 기존 <code>reply</code>가 돼요.</dd>
+<dt>done</dt><dd>답을 다 보낸 뒤 한 번만 보내요. <code>photo_url</code>은 사진의 전체 주소이고, 사진이 없으면 <code>null</code>이에요.</dd>
+</dl>
+</div>
+</div>
+<div class="status"><strong>첫 이벤트 전 확인</strong><span><b>200</b>검사를 통과하면 SSE 시작</span>
+<span><b>401</b>토큰 누락·오류·만료</span><span><b>404</b>없는 아이돌</span><span><b>422</b>빈 메시지 또는 공백뿐인 메시지</span></div>
+<fieldset class="scenarios">
+<legend>강태준에게 보낸 말과 이벤트 순서</legend>
+<input type="radio" id="greeting" name="scenario" checked><label for="greeting">인사</label>
+<input type="radio" id="schedule" name="scenario"><label for="schedule">일정 질문</label>
+<input type="radio" id="photo" name="scenario"><label for="photo">사진 부탁</label>
+<div class="scene greeting">
+<h3>“<span>태준아, 안녕!</span>”</h3>
+<p>도구 없이 답하므로 첫 글부터 바로 보여 줘요.</p>
+<ol>
+<li>첫 글이 나올 때<pre>event: <b>token</b>
+data: {"text":"왔어?"}</pre></li>
+<li>다음 글이 나올 때<pre>event: <b>token</b>
+data: {"text":" 오늘 어땠어?"}</pre></li>
+<li>답을 모두 보낸 뒤<pre>event: <b>done</b>
+data: {"photo_url":null}</pre></li>
+</ol>
+</div>
+<div class="scene schedule">
+<h3>“<span>다음 라이브 언제야?</span>”</h3>
+<p>아래 매니저 예시의 ‘태준의 겨울 라이브’를 등록한 경우예요. 조회 안내는 답글에 섞지 않아요.</p>
+<ol>
+<li>일정 조회를 시작할 때<pre>event: <b>status</b>
+data: {"text":"일정을 찾고 있습니다"}</pre></li>
+<li>조회 후 첫 글이 나올 때<pre>event: <b>token</b>
+data: {"text":"1월 5일 저녁 8시야."}</pre></li>
+<li>다음 글이 나올 때<pre>event: <b>token</b>
+data: {"text":" 그때 보자."}</pre></li>
+<li>답을 모두 보낸 뒤<pre>event: <b>done</b>
+data: {"photo_url":null}</pre></li>
+</ol>
+</div>
+<div class="scene photo">
+<h3>“<span>연습실에서 노래하는 사진 보내 줘.</span>”</h3>
+<p>그리기 전에 안내를 먼저 보여 줘요. 사진을 기다리는 동안에는 이 안내를 유지하고, 마지막에 받은 주소로 사진을 표시해요.</p>
+<ol>
+<li>사진 도구를 부를 때, 그리기 직전<pre>event: <b>status</b>
+data: {"text":"사진을 그리고 있습니다"}</pre></li>
+<li>첫 글이 나올 때<pre>event: <b>token</b>
+data: {"text":"방금 연습 끝났어."}</pre></li>
+<li>다음 글이 나올 때<pre>event: <b>token</b>
+data: {"text":" 여기."}</pre></li>
+<li>답을 모두 보낸 뒤<pre>event: <b>done</b>
+data: {"photo_url":"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2b.png"}</pre></li>
+</ol>
+</div>
+</fieldset>
 </details>
 </article>
 <article class="get">
@@ -484,7 +593,7 @@ footer a{flex:none}
 <p>조회는 GET, 가입·로그인·메시지 전송·일정 등록은 POST, 메모 삭제는 DELETE로 정했어요. 새 계정과 일정은 201, 바로 결과를 받는 요청은 200, 응답 본문이 없는 삭제는 204예요.</p>
 </div></div>
 <div><h3>요청과 응답 형식</h3><div>
-<p>기본 주소는 <code>http://127.0.0.1:8000</code>이에요. 본문이 있을 때는 <code>Content-Type: application/json</code>을 사용해요. 예시 JSON의 필드는 모두 필수이고 번호는 양의 정수예요. 선택 쿼리는 필요할 때만 보내요.</p>
+<p>기본 주소는 <code>http://127.0.0.1:8000</code>이에요. 본문은 <code>application/json</code>을 사용하고, 실시간 대화의 성공 응답은 <code>text/event-stream</code>으로 보내요. 예시 JSON의 필드는 모두 필수이고 번호는 양의 정수예요. 선택 쿼리는 필요할 때만 보내요.</p>
 <p>빈 문자열과 공백만 있는 값은 거절해요. 일정은 한국 시각으로 분 단위까지 기록하고 실제 달력에 있는 날짜인지 확인해요. 목록의 결과가 없으면 200과 <code>[]</code>를 반환해요.</p>
 </div></div>
 <div><h3>로그인과 의존성</h3><div>
@@ -507,8 +616,20 @@ footer a{flex:none}
 </div>
 </section>
 </main>
-<footer class="wrap"><span>16일차 · API 명세 검토용</span><a href="#top">맨 위로 ↑</a></footer>
+<footer class="wrap"><span>17일차 · API 명세 검토용</span><a href="#top">맨 위로 ↑</a></footer>
 <script>
+const streamCard = document.querySelector('#chat-stream');
+const example = streamCard.querySelector('#stream-message');
+function showMessage() {
+  const selected = streamCard.querySelector('input:checked');
+  const question = streamCard.querySelector('.' + selected.id + ' h3 span').textContent;
+  example.textContent = JSON.stringify(question);
+}
+streamCard.addEventListener('change',showMessage);
+showMessage();
+document.querySelectorAll('a[href="#chat-stream"]').forEach(link => {
+  link.addEventListener('click', () => streamCard.querySelector('details').open = true);
+});
 const links = [...document.querySelectorAll('.links a')];
 const sections = [...document.querySelectorAll('main section')];
 const cards = [...document.querySelectorAll('article details')];
