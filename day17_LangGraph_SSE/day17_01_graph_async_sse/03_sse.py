@@ -3,7 +3,7 @@
 배우는 것: 이벤트를 하나씩 보내는 방법, 그래프의 진행 상황과 모델의 글을 나눠 받는 방법
 직접 하기: 그래프의 진행 상황 알리기(TODO 6), 책 소개를 쓰는 대로 보내기(TODO 7), 오류를 이벤트로 알리기(TODO 8)
 
-실행: uv run uvicorn 03_sse:app
+실행: uv run uvicorn 03_sse:app --reload
 보기: 크롬 주소창에 http://127.0.0.1:8000/count/stream 을 넣거나, 다른 터미널에서 uv run python measure.py /count/stream
 """
 
@@ -46,7 +46,7 @@ async def stream_count() -> AsyncIterable[ServerSentEvent]:
     for number in range(1, 6):
         await asyncio.sleep(0.5)
         yield make_event("token", {"text": f"{number}번째 글"})
-    yield make_event("done", {})
+    yield make_event("done", {}) # stream 매번 응답을 보내줘야 하니까, yield를 사용함
 
 
 # ---------- 설명: 스트리밍을 시작하기 전에 404 로 답하기 ----------
@@ -130,12 +130,19 @@ STATUS_TEXT = {  # 방금 끝난 노드: 고객에게 알릴 말
 #          event: done
 #          data: {"answer": "쉽게 배우는 AI 는 12월 31일에 도착합니다."}
 # TODO 6: GET /chat/stream 요청을 받는 데코레이터를 적습니다. response_class 에 EventSourceResponse 를 넣습니다
+@app.get("/chat/stream", response_class=EventSourceResponse)
 async def stream_chat(question: str, graph: GraphDep) -> AsyncIterable[ServerSentEvent]:
     """노드가 끝날 때마다 status 이벤트로 알리고, 답은 done 이벤트로 보냅니다."""
     # TODO 6: 위의 쓰는 법대로 graph.astream 의 값을 하나씩 받습니다. 입력은 {"messages": [HumanMessage(question)]} 입니다
     # name 이 STATUS_TEXT 에 있으면 yield 로 "status" 이벤트를 보냅니다. 내용은 {"text": STATUS_TEXT[name]} 입니다
     # 없으면 답을 만든 노드입니다. "done" 이벤트를 보냅니다. 내용은 {"answer": value["messages"][-1].text} 입니다
-    pass
+    async for step in graph.astream({"messages": [HumanMessage(question)]}, stream_mode='updates'):
+        # step의 key값은 노드 이름, value에는 메시지 정보가 있음
+        for name, value in step.items(): # 병렬 호출 때 여러 노드 값을 받아올 수도 있어서 for 문으로 받음
+            if name in STATUS_TEXT:
+                yield make_event('status', {'text': STATUS_TEXT[name]})
+            else :
+                yield make_event('done', {'answer': value['messages'][-1].text})
 
 
 # ---------- 설명: 모델의 답을 나눠 받기 ----------
@@ -150,12 +157,17 @@ async def stream_chat(question: str, graph: GraphDep) -> AsyncIterable[ServerSen
 #          event: done
 #          data: {}
 # TODO 7: 위의 요청을 받는 데코레이터를 적습니다. 주소의 책 번호 자리에는 {book_number} 를 적고, response_class 에 EventSourceResponse 를 넣습니다
+@app.get("/books/{book_number}/intro/stream", response_class=EventSourceResponse)
 async def stream_intro(prompt: PromptDep, llm: LLMDep) -> AsyncIterable[ServerSentEvent]:
     """책 소개를 쓰는 대로 token 이벤트로 보내고, 끝나면 done 이벤트를 보냅니다."""
     # TODO 7: async for 로 llm.astream(prompt) 의 값을 하나씩 받습니다
     # 받은 값의 .text 가 비어 있지 않으면 make_event 로 token 이벤트를 만들어 yield 로 보냅니다. 내용은 {"text": 글} 입니다
     # 반복이 끝나면 done 이벤트를 보냅니다. 내용은 {} 입니다
-    pass
+    async for chunk in llm.astream(prompt): # 응답을 chunk 단위로
+        if chunk.text :
+            yield make_event('token', {'text': chunk.text})
+
+    yield make_event('done', {})
 
 
 # ---------- 설명: 이벤트를 보내다 오류가 날 때 ----------
@@ -180,6 +192,10 @@ async def stream_broken() -> AsyncIterable[ServerSentEvent]:
     # TODO 8: 아래 세 줄을 try 안에 넣고, except Exception as error 에서 로그를 남긴 뒤 "error" 이벤트를 보냅니다
     # 로그: logger.error("답을 끝까지 쓰지 못했습니다: %r", error)
     # "error" 이벤트의 내용: {"text": "답을 끝까지 보내지 못했습니다. 잠시 뒤에 다시 시도해 주십시오."}
-    async for chunk in BROKEN_LLM.astream("책을 소개해 줘"):
-        yield make_event("token", {"text": chunk.text})
-    yield make_event("done", {})
+    try:
+        async for chunk in BROKEN_LLM.astream("책을 소개해 줘"):
+            yield make_event("token", {"text": chunk.text})
+        yield make_event("done", {})
+    except Exception as error :
+        logger.error('답을 끝까지 쓰지 못했습니다: %r', error)
+        yield make_event('error', {'text': '답을 끝까지 보내지 못했습니다. 잠시 후 다시 시도해 주세요.'})
