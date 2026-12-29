@@ -1,4 +1,6 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
+from queue import Empty, Queue
 from time import monotonic
 
 import api_client as api
@@ -127,7 +129,28 @@ def workers():
     return ThreadPoolExecutor(max_workers=8)
 
 
-def queue_message(number: int):
+@dataclass
+class ChatJob:
+    future: Future
+    events: Queue
+    history: list[dict]
+    message: str
+    started: float
+    status: str = ""
+    reply: str = ""
+    photo_url: str | None = None
+
+    def ready(self, visible: bool) -> bool:
+        # 현재 대화는 마지막 이벤트까지 화면에 반영한 뒤 저장된 대화로 교체한다.
+        return self.future.done() and (not visible or self.events.empty())
+
+
+def receive_events(number: int, text: str, token: str, events: Queue):
+    for event in api.stream_message(number, text, token):
+        events.put(event)
+
+
+def queue_message(number: int, history: list[dict]):
     # 작업 스레드에는 요청 값만 넘긴다. 화면과 회원별 상태는 화면 스레드에서만 다룬다.
     text = state[f"draft_{number}"].strip()
     if number in state.jobs:
@@ -137,23 +160,18 @@ def queue_message(number: int):
         state.errors[number] = "메시지를 입력해 주세요."
     else:
         state.errors.pop(number, None)
-        future = workers().submit(
-            api.request,
-            "POST",
-            f"/idols/{number}/messages",
-            token=state.token,
-            body={"message": text},
-        )
-        state.jobs[number] = (future, text, monotonic())
+        events = Queue()
+        future = workers().submit(receive_events, number, text, state.token, events)
+        state.jobs[number] = ChatJob(future, events, history, text, monotonic())
 
 
 def collect_replies():
-    for number, (future, _, _) in list(state.jobs.items()):
-        if not future.done():
+    for number, job in list(state.jobs.items()):
+        if not job.ready(number == state.idol):
             continue
         del state.jobs[number]
         try:
-            future.result()
+            job.future.result()
         except api.APIError as error:
             if error.status == 401:
                 raise
@@ -164,27 +182,51 @@ def collect_replies():
                 state.unread.add(number)
 
 
+@st.fragment(run_every=0.1)
 def wait_for_replies(profile: dict):
-    # 대기 중인 경우에만 짧은 간격으로 작업 완료 여부를 확인한다.
-    @st.fragment(run_every=0.8)
-    def poll():
-        if any(job[0].done() for job in state.jobs.values()):
-            st.rerun()
-        current = state.jobs.get(profile["idol_number"])
-        if current:
-            elapsed = int(monotonic() - current[2])
-            st.caption(f"{styles.waiting(profile['name'])}  ·  {elapsed}초")
-            st.caption("사진은 1분 이상 걸릴 수 있어요. 다른 멤버와 대화해도 괜찮아요.")
+    number = profile["idol_number"]
+    if any(job.ready(n == number) for n, job in state.jobs.items()):
+        st.rerun()  # 전체 실행에서 완료·오류를 처리하고 대화 내역을 한 번만 갱신한다.
+    job = state.jobs.get(number)
+    if not job:
+        return
 
-    poll()
+    while True:
+        try:
+            event, value = job.events.get_nowait()
+        except Empty:
+            break
+        if event == "status":
+            job.status = value
+            break  # 답변도 이미 도착했더라도 안내를 먼저 보여 준다.
+        if event == "token":
+            job.status = ""
+            job.reply += value
+        elif event == "done":
+            job.photo_url = value
+            break
+
+    if job.reply:
+        st.html(styles.bubble(profile, "idol", job.reply, job.photo_url))
+    if job.status or not job.reply:
+        notice = job.status or styles.waiting(profile["name"])
+        elapsed = int(monotonic() - job.started)
+        st.caption(f"{notice}  ·  {elapsed}초")
+        if "사진" in job.status:
+            st.caption("사진은 1분 이상 걸릴 수 있어요. 다른 멤버와 대화해도 괜찮아요.")
 
 
 def chat(profile: dict):
     number = profile["idol_number"]
     name = profile["name"]
-    history = api.request("GET", f"/idols/{number}/messages", token=state.token)
-    st.html(styles.chat_header(profile))
     job = state.jobs.get(number)
+    # 서버는 done 직전에 저장한다. 그 사이 화면을 다시 그려도 같은 대화가 겹치지 않게 한다.
+    history = (
+        job.history
+        if job
+        else api.request("GET", f"/idols/{number}/messages", token=state.token)
+    )
+    st.html(styles.chat_header(profile))
     with st.container(
         height=560, border=False, autoscroll=True, key=f"history{number}"
     ):
@@ -194,8 +236,8 @@ def chat(profile: dict):
             st.html(
                 styles.bubble(profile, row["sender"], row["content"], row["photo_url"])
             )
-        if job and not job[0].done():
-            st.html(styles.bubble(profile, "user", job[1]))
+        if job:
+            st.html(styles.bubble(profile, "user", job.message))
         if state.jobs:
             wait_for_replies(profile)
 
@@ -204,7 +246,7 @@ def chat(profile: dict):
         f"{name}에게 메시지 보내기",
         key=f"draft_{number}",
         on_submit=queue_message,
-        args=(number,),
+        args=(number, history),
     )
     if error := state.errors.get(number):
         st.warning(error)
