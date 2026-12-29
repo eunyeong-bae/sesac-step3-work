@@ -88,7 +88,11 @@ def test_no_sold_out_books_in_prompt() -> None:
     # TODO 2: 질문 유형을 "책 추천" 으로 정하고, 받은 글을 기록하는 Mock 모델로 그래프를 실행합니다
     # 받은 글에 재고가 있는 "겨울 여행" 은 있고, 재고가 없는 "자바 첫걸음" 은 없는지 확인합니다
     # 함수: run_graph(분류기, 답 모델) → (["지난 노드의 이름", ...], "고객이 받는 답")
-    assert False, "TODO 2: 테스트를 쓰고 이 줄을 지웁니다"
+    prompts: list[str] = []
+    run_graph(fake_classifier('책 추천'), recording_llm(prompts))
+
+    assert "겨울 여행" in prompts[0] # 재고가 있어서 추천 목록에 있어야 함
+    assert "자바 첫걸음" not in prompts[0] # 재고가 없어서 추천 목록에 없어야 함
 
 
 # ========== 3. 모델이 오류를 낼 때 ==========
@@ -117,7 +121,10 @@ def test_answer_error() -> None:
     # TODO 3: 질문 유형을 "배송 문의" 로 정하고, 답 모델 자리에 오류를 내는 Mock 모델을 넣어 그래프를 실행합니다
     # 지난 노드가 차례로 classify_question, find_orders, write_answer 이고, 답이 SORRY_MESSAGE 와 같은지 확인합니다
     # 함수: broken_model() → 호출하면 TimeoutError 를 내는 모델
-    assert False, "TODO 3: 테스트를 쓰고 이 줄을 지웁니다"
+    visited, answer = run_graph(fake_classifier("배송 문의"), broken_model())
+
+    assert visited == ['classify_question', 'find_orders', 'write_answer']
+    assert answer == SORRY_MESSAGE
 
 
 if __name__ == "__main__":

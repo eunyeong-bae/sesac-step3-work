@@ -37,4 +37,4 @@ def broken_model() -> Runnable:
     def fail(request: Any) -> None:
         raise TimeoutError("모델이 시간 안에 답하지 않았습니다")
 
-    return RunnableLambda(fail)
+    return RunnableLambda(fail) # RunnableLambda로 감싸면 LLM의 부품으로 쓸수있음

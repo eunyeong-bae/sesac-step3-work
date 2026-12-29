@@ -103,7 +103,12 @@ def test_title_in_prompt() -> None:
     # TODO 1: 받은 글을 기록하는 Mock 모델을 넣어 introduce_book 으로 "겨울 여행" 을 소개합니다
     # 모델이 받은 글에 "겨울 여행" 이 있는지 확인합니다
     # 함수: recording_llm(prompts) → 모델. 호출하면 prompts 에 ["받은 글"] 이 모입니다
-    assert False, "TODO 1: 테스트를 쓰고 이 줄을 지웁니다"
+    prompts =[]
+    result = introduce_book(recording_llm(prompts), "겨울 여행")
+    print(result)
+
+    #assert 테스트할 함수 == 정답(조건문으로 비교, True: 통과 / False: 실패)
+    assert "겨울 여행" in prompts[0]
 
 
 if __name__ == "__main__":
