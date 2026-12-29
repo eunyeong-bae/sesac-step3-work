@@ -51,17 +51,17 @@ uv run uvicorn app.main:app    # 자동 문서는 http://127.0.0.1:8000/docs
 
 **목표:** `app/services/chat_service.py` 의 `stream` 에서 그래프의 진행 상황은 `status` 로, 고객에게 보낼 글은 `token` 으로 돌려주고, 끝나면 `done` 을 돌려줍니다.
 
-- [ ] `updates` 모드로 온 값에서 찾기 노드(`FIND_NODES`)가 끝난 것을 보고 `status` 돌려주기. 고객은 답이 나오기 전에 지금 하는 일을 봅니다
-- [ ] `messages` 모드로 온 값에서 답을 만드는 노드(`ANSWER_NODES`)의 글만 `token` 으로 돌려주기. 노드를 이름으로 정해 두면, 글을 만드는 노드가 추가되어도 그 글이 답에 섞이지 않습니다
-- [ ] 반복이 끝난 뒤 `yield` 로 `done` 을 질문 유형과 함께 돌려주기
+- [v] `updates` 모드로 온 값에서 찾기 노드(`FIND_NODES`)가 끝난 것을 보고 `status` 돌려주기. 고객은 답이 나오기 전에 지금 하는 일을 봅니다
+- [v] `messages` 모드로 온 값에서 답을 만드는 노드(`ANSWER_NODES`)의 글만 `token` 으로 돌려주기. 노드를 이름으로 정해 두면, 글을 만드는 노드가 추가되어도 그 글이 답에 섞이지 않습니다
+- [v] 반복이 끝난 뒤 `yield` 로 `done` 을 질문 유형과 함께 돌려주기
 
 ### TODO 2 API 계층
 
 **목표:** 명세대로 `app/api/chat.py` 에 `POST /chat/stream` 을 만듭니다.
 
-- [ ] `chat_stream` 위에 데코레이터를 적고, 서비스가 돌려준 값을 이벤트로 바꿔 보내기
-- [ ] 서버를 다시 켜고 고객 로그인을 보낸 뒤, `requests.http` 의 TODO 1~2 요청 보내기
-- [ ] 이벤트가 `status` 둘, `token` 여러 개, `done` 하나 순서로 오는지 보기. `requests.http` 는 응답이 끝난 뒤 한꺼번에 보여 줍니다
+- [v] `chat_stream` 위에 데코레이터를 적고, 서비스가 돌려준 값을 이벤트로 바꿔 보내기
+- [v] 서버를 다시 켜고 고객 로그인을 보낸 뒤, `requests.http` 의 TODO 1~2 요청 보내기
+- [v] 이벤트가 `status` 둘, `token` 여러 개, `done` 하나 순서로 오는지 보기. `requests.http` 는 응답이 끝난 뒤 한꺼번에 보여 줍니다
 - [ ] 다른 터미널에서 이 폴더로 옮겨 `uv run python watch_chat.py "재고가 있는 의자를 추천해 줘"` 를 실행해, 이벤트가 하나씩 오는 것과 걸린 시간 보기
 - [ ] 로그인 토큰 없이 보내면 401, 빈 질문을 보내면 422 인지 보기
 

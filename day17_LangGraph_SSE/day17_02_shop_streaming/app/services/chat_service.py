@@ -71,8 +71,15 @@ async def stream(
                 question_type = value[node]["question_type"]
                 yield "status", {"text": STATUS_TEXT[question_type]}
             # TODO 1: node 가 FIND_NODES 에 있으면, yield 로 "status" 와 {"text": "답을 쓰고 있습니다"} 를 돌려줍니다
+            if node in FIND_NODES:
+                yield "status", {"text": "답을 쓰고 있습니다"}
+
         if mode == "messages":
             message, info = value
             # TODO 1: info["langgraph_node"] 가 ANSWER_NODES 에 있고 message.text 가 비어 있지 않으면, yield 로 "token" 과 {"text": message.text} 를 돌려줍니다
-            pass
+            if info['langgraph_node'] in ANSWER_NODES and message.text:
+                yield "token", {"text": message.text}
+
+    # status, 최종 응답 모두 stream으로 전송
     # TODO 1: 반복이 끝나면 yield 로 "done" 과 {"question_type": 질문 유형} 을 돌려줍니다
+    yield "done", {"question_type": question_type}

@@ -50,9 +50,12 @@ async def chat(request: ChatRequest, user: UserDep, connection: ConnectionDep, g
 #          data: {"question_type": "상품 추천"}
 # 로그인하지 않은 요청은 401, 빈 질문은 422 입니다. 둘 다 이벤트를 보내기 전에 답합니다
 # TODO 2: POST /chat/stream 요청을 받는 데코레이터를 적습니다. response_class 에 EventSourceResponse 를 넣습니다
+@router.post("/chat/stream", response_class=EventSourceResponse)
+# request : fron에서 보내줌(대화세션아이디, 질문)
 async def chat_stream(request: ChatRequest, user: UserDep, connection: ConnectionDep, graph: GraphDep) -> AsyncIterable[ServerSentEvent]:
     """답을 만드는 대로 이벤트로 보냅니다."""
     logger.info("POST /chat/stream 질문을 받았습니다")
     # TODO 2: async for 로 chat_service.stream 의 (이름, 내용) 을 하나씩 받습니다. 넘기는 값은 위의 chat_service.answer 와 같습니다
     # 받을 때마다 ServerSentEvent 의 event 에 이름을, raw_data 에 json.dumps 로 바꾼 내용을 넣어 yield 로 보냅니다
-    pass
+    async for name, data in chat_service.stream(graph, connection, user['user_number'], request.conversation_id, request.question):
+        yield ServerSentEvent(event=name, raw_data=json.dumps(data, ensure_ascii=False))
