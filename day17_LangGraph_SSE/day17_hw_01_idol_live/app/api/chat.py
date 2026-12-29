@@ -1,11 +1,14 @@
-from typing import Annotated
+import json
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Path, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from app.api.deps import ConnectionDep, UserDep
 from app.api.schemas import ChatReply, ErrorResponse, MessageHistory, MessageRequest
 from app.core.deps import AgentDep
-from app.services import chat_service
+from app.services import chat_service, idol_service
 from app.services.idol_service import IdolNotFoundError
 
 router = APIRouter(
@@ -43,6 +46,37 @@ def send_message(
         "reply": result["reply"],
         "photo_url": _photo_url(request, result["photo_filename"]),
     }
+
+
+def _stream_idol(idol_number: IdolNumber, conn: ConnectionDep) -> dict[str, Any]:
+    # SSE 응답이 시작된 뒤에는 404로 바꿀 수 없으므로 의존성에서 먼저 확인한다.
+    try:
+        return idol_service.get_idol(conn, idol_number)
+    except IdolNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post(
+    "/stream", response_class=EventSourceResponse, summary="실시간으로 답 받기"
+)
+async def stream_message(
+    request: Request,
+    body: MessageRequest,
+    conn: ConnectionDep,
+    user: UserDep,
+    idol: Annotated[dict[str, Any], Depends(_stream_idol)],
+    agent: AgentDep,
+) -> AsyncIterator[ServerSentEvent]:
+    async for event, value in chat_service.stream(
+        conn, agent, user["user_number"], idol, body.message
+    ):
+        if event == "done":
+            data = {"photo_url": _photo_url(request, value)}
+        else:
+            data = {"text": value}
+        yield ServerSentEvent(
+            event=event, raw_data=json.dumps(data, ensure_ascii=False)
+        )
 
 
 @router.get(

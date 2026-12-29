@@ -13,6 +13,10 @@
 @secondFanToken = {{secondFanLogin.response.body.$.token}}
 @testMemoNumber = 0
 
+# 17일차 2단계에서 새 대화를 테스트할 때는 가입 전 아이디를 바꿉니다.
+@liveFanId = livefan17
+@liveToken = {{liveLogin.response.body.$.token}}
+
 ### 3단계 01. 아이돌 목록 — 200, 번호순으로 6명의 번호와 이름
 GET {{host}}/idols
 
@@ -562,3 +566,92 @@ Content-Type: application/json
 {
   "message": "도하야 농구장에서 농구하는 사진 보내 줘."
 }
+
+### 17일차 2단계 01. 새 팬 가입 — 201. 다시 실험하려면 맨 위의 @liveFanId를 바꾼 뒤 01, 02를 실행합니다.
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "login_id": "{{liveFanId}}",
+  "password": "live-fan-practice",
+  "nickname": "별하"
+}
+
+### 17일차 2단계 02. 팬 로그인 — 200. 이후 요청은 이 응답의 토큰을 사용합니다.
+# @name liveLogin
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "login_id": "{{liveFanId}}",
+  "password": "live-fan-practice"
+}
+
+### 17일차 2단계 03. 인사 — 200, token → done (photo_url은 null)
+# REST Client는 응답이 끝난 뒤 이벤트를 모아 보여 줍니다.
+POST {{host}}/idols/4/messages/stream
+Authorization: Bearer {{liveToken}}
+Content-Type: application/json
+
+{"message":"태준아, 안녕!"}
+
+### 17일차 2단계 04. 첫 일정 질문 — 200, status → token → done. 일정 조회 원문은 말풍선에 섞이지 않습니다.
+POST {{host}}/idols/4/messages/stream
+Authorization: Bearer {{liveToken}}
+Content-Type: application/json
+
+{"message":"다음 라이브 언제야?"}
+
+### 17일차 2단계 05. 사진 부탁 — 직접 한 번만 실행. 실제 사진 생성 시 Codex 사용량 소모
+# 200, 사진 안내 status → token → done. 성공하면 photo_url에 전체 주소가 옵니다.
+# 하루 세 장을 다 받았거나 생성에 실패하면 안내 답변과 함께 photo_url은 null입니다.
+POST {{host}}/idols/4/messages/stream
+Authorization: Bearer {{liveToken}}
+Content-Type: application/json
+
+{"message":"연습실에서 노래하는 사진 보내 줘."}
+
+### 17일차 2단계 06. 토큰 누락 — 401, SSE 없이 JSON 오류
+POST {{host}}/idols/4/messages/stream
+Content-Type: application/json
+
+{"message":"안녕!"}
+
+### 17일차 2단계 07. 잘못된 토큰 — 401, SSE 없이 JSON 오류
+POST {{host}}/idols/4/messages/stream
+Authorization: Bearer invalid
+Content-Type: application/json
+
+{"message":"안녕!"}
+
+### 17일차 2단계 08. 없는 아이돌 — 404, SSE 없이 JSON 오류
+POST {{host}}/idols/999/messages/stream
+Authorization: Bearer {{liveToken}}
+Content-Type: application/json
+
+{"message":"안녕!"}
+
+### 17일차 2단계 09. 빈 메시지 — 422, SSE 없이 JSON 오류
+POST {{host}}/idols/4/messages/stream
+Authorization: Bearer {{liveToken}}
+Content-Type: application/json
+
+{"message":""}
+
+### 17일차 2단계 10. 공백뿐인 메시지 — 422, SSE 없이 JSON 오류
+POST {{host}}/idols/4/messages/stream
+Authorization: Bearer {{liveToken}}
+Content-Type: application/json
+
+{"message":"   "}
+
+### 17일차 2단계 11. 지난 대화 — 200, 이어 붙인 답변과 사진 주소가 한 번씩 저장됐는지 확인
+GET {{host}}/idols/4/messages
+Authorization: Bearer {{liveToken}}
+
+### 17일차 2단계 12. 기존 대화 API — 200, reply와 photo_url이 담긴 JSON 응답
+POST {{host}}/idols/4/messages
+Authorization: Bearer {{liveToken}}
+Content-Type: application/json
+
+{"message":"오늘 연습은 어땠어?"}
